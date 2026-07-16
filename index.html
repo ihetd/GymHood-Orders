@@ -160,6 +160,15 @@
   }
   tbody tr:nth-child(even) td{background:rgba(255,255,255,.018);}
   tbody tr:hover td{background:var(--card-2);}
+  /* exported orders: subtle green tint so shipped rows are visually distinct */
+  tbody tr.exported td{background:rgba(46,204,113,.06);}
+  tbody tr.exported:hover td{background:rgba(46,204,113,.11);}
+  .icon-btn.exp-on{color:#7fd49a;}
+  .exp-tag{
+    display:inline-block; font-size:10px; font-weight:600; color:#7fd49a;
+    border:1px solid #2c5c3c; background:rgba(46,204,113,.08);
+    border-radius:10px; padding:1px 7px; margin-inline-start:6px; vertical-align:middle;
+  }
   td.num{color:var(--muted); font-size:11px;}
   td.phone{direction:ltr; text-align:right; font-variant-numeric:tabular-nums; cursor:copy;}
   td.phone:hover{color:var(--gold);}
@@ -336,7 +345,8 @@
       <button class="btn-danger" onclick="clearAll()">مسح الكل</button>
       <button class="btn-ghost" onclick="exportBackup()">💾 نسخة احتياطية</button>
       <button class="btn-ghost" onclick="document.getElementById('importFile').click()">استيراد</button>
-      <button class="btn-primary" onclick="exportCSV()">⬇ تصدير CSV (Boxy)</button>
+      <button class="btn-ghost" onclick="exportCSV()">⬇ تصدير الكل</button>
+      <button class="btn-primary" id="exportNewBtn" onclick="exportNewCSV()">⬇ تصدير الجديد فقط</button>
     </div>
   </div>
   <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
@@ -1163,6 +1173,9 @@ async function commitOrder(order){
     if(idx === -1){ editingId = null; showToast("الطلب لم يعد موجوداً — ربما حذفه موظف آخر"); return; }
     const oldEmp = orders[idx].employee;
     if(oldEmp !== emp){ bumpStat(oldEmp, -1); bumpStat(emp, 1); }
+    // keep the exported flag across edits (fixing a typo shouldn't re-flag it as new;
+    // to re-ship a corrected order, staff can undo the mark from its ✓ button)
+    if(orders[idx] && orders[idx].exported) order.exported = orders[idx].exported;
     if(CLOUD){
       db.ref('orders/'+editingId).set(stripId(order));
     } else {
@@ -1207,8 +1220,21 @@ function renderTable(){
   document.getElementById('orderCountBadge').textContent = orders.length;
 
   const totalPrice = orders.reduce((s,o)=>{ const n=Number(o.price); return s + (isNaN(n)?0:n); },0);
+  const newCount = orders.filter(o=>!o.exported).length;
+  const newLabel = orders.length
+    ? (newCount ? ` — <b style="color:var(--warn)">${newCount}</b> جديد` : ` — <span style="color:#7fd49a">الكل مُصدّر ✓</span>`)
+    : '';
   document.getElementById('footerCount').innerHTML =
-    `<b>${orders.length}</b> طلب — المجموع: <b>${totalPrice.toLocaleString('en-US')}</b> د.ع`;
+    `<b>${orders.length}</b> طلب${newLabel} — المجموع: <b>${totalPrice.toLocaleString('en-US')}</b> د.ع`;
+
+  // keep the "export new" button label + enabled state in sync with the unexported count
+  const expBtn = document.getElementById('exportNewBtn');
+  if(expBtn){
+    expBtn.textContent = `⬇ تصدير الجديد فقط (${newCount})`;
+    expBtn.disabled = newCount === 0;
+    expBtn.style.opacity = newCount === 0 ? '.5' : '1';
+    expBtn.style.cursor = newCount === 0 ? 'default' : 'pointer';
+  }
 
   const q = (document.getElementById('filterBox')?.value || '').trim().toLowerCase();
   const visible = orders.map((o,i)=>({o,i})).filter(({o})=>{
@@ -1234,10 +1260,15 @@ function renderTable(){
 
   visible.forEach(({o,i})=>{
     const tr = document.createElement('tr');
+    if(o.exported) tr.className = 'exported';
     const empColor = EMP_COLORS[o.employee] || 'var(--gold)';
+    const expTag = o.exported ? `<span class="exp-tag" title="تم التصدير">مُصدّر</span>` : '';
+    const expBtn = o.exported
+      ? `<button class="icon-btn exp-on" title="مُصدّر — اضغط لإلغاء التصدير" onclick="toggleExported('${o._id}')">✓</button>`
+      : '';
     tr.innerHTML = `
       <td class="num">${i+1}</td>
-      <td title="${esc(o["product name"])}">${esc(o["product name"])}</td>
+      <td title="${esc(o["product name"])}">${esc(o["product name"])}${expTag}</td>
       <td class="phone" onclick="copyPhone('${esc(o["primary phone number"])}')" title="اضغط للنسخ — ${esc(o["primary phone number"])}${o["secondary phone number"]?' / '+esc(o["secondary phone number"]):''}">${esc(o["primary phone number"])}</td>
       <td>${esc(o["province"])}</td>
       <td>${esc(o["area"])}</td>
@@ -1246,6 +1277,7 @@ function renderTable(){
       <td>${fmtPrice(o["price"])}</td>
       <td><span class="chip" style="--c:${empColor}">${esc(o["employee"]||'')}</span></td>
       <td>
+        ${expBtn}
         <button class="icon-btn edit" title="تعديل" onclick="startEdit('${o._id}')">✎</button>
         <button class="icon-btn del" title="حذف" onclick="deleteOrder('${o._id}')">✕</button>
       </td>
@@ -1308,12 +1340,40 @@ function csvEscape(val){
   return val;
 }
 
-function buildCSV(){
+function buildCSV(list){
+  list = list || orders;
   let rows = [HEADERS.join(',')];
-  orders.forEach(o=>{
+  list.forEach(o=>{
     rows.push(HEADERS.map(h=>csvEscape(o[h])).join(','));
   });
   return '\uFEFF' + rows.join('\r\n'); // BOM so Excel opens Arabic text as UTF-8
+}
+
+// mark orders as exported (so they aren't re-shipped). exported = ISO timestamp of first export.
+function markOrdersExported(ids){
+  const stamp = new Date().toISOString();
+  if(CLOUD){
+    const updates = {};
+    ids.forEach(id=>{ updates['orders/'+id+'/exported'] = stamp; });
+    db.ref().update(updates); // listener re-renders
+  } else {
+    ids.forEach(id=>{ const o = orders.find(x=>x._id===id); if(o) o.exported = stamp; });
+    saveOrders(); renderTable();
+  }
+}
+
+// let staff undo an export mark on a single order (e.g. Boxy rejected it, needs re-sending)
+function toggleExported(id){
+  const o = orders.find(x=>x._id===id);
+  if(!o) return;
+  const val = o.exported ? null : new Date().toISOString();
+  if(CLOUD){
+    db.ref('orders/'+id+'/exported').set(val); // set(null) removes the key
+  } else {
+    if(val) o.exported = val; else delete o.exported;
+    saveOrders(); renderTable();
+  }
+  showToast(val ? "\u062A\u0645 \u0648\u0636\u0639 \u0639\u0644\u0627\u0645\u0629 \u0645\u064F\u0635\u062F\u0651\u0631" : "\u0623\u064F\u0644\u063A\u064A\u062A \u0639\u0644\u0627\u0645\u0629 \u0627\u0644\u062A\u0635\u062F\u064A\u0631 \u2014 \u0627\u0644\u0637\u0644\u0628 \u0623\u0635\u0628\u062D \u062C\u062F\u064A\u062F\u0627\u064B");
 }
 
 function downloadFile(content, filename, mime){
@@ -1331,8 +1391,19 @@ function downloadFile(content, filename, mime){
 function exportCSV(){
   if(!orders.length){ showToast("لا توجد طلبات للتصدير"); return; }
   const today = new Date().toISOString().slice(0,10);
-  downloadFile(buildCSV(), `boxy-orders-${today}.csv`, 'text/csv;charset=utf-8;');
+  downloadFile(buildCSV(orders), `boxy-orders-${today}.csv`, 'text/csv;charset=utf-8;');
+  markOrdersExported(orders.map(o=>o._id));
   showToast(`تم تصدير ${orders.length} طلب ✓`);
+}
+
+// export only orders not yet shipped, then mark them — prevents double-shipping to Boxy
+function exportNewCSV(){
+  const fresh = orders.filter(o=>!o.exported);
+  if(!fresh.length){ showToast("لا توجد طلبات جديدة — الكل مُصدّر ✓"); return; }
+  const today = new Date().toISOString().slice(0,10);
+  downloadFile(buildCSV(fresh), `boxy-orders-new-${today}.csv`, 'text/csv;charset=utf-8;');
+  markOrdersExported(fresh.map(o=>o._id));
+  showToast(`تم تصدير ${fresh.length} طلب جديد ✓`);
 }
 
 function exportBackup(){
