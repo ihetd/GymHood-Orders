@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boxy Order Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<style>
+  :root{
+    --bg:#0a0807;
+    --card:#141011;
+    --card-2:#1d1617;
+    --line:#3a2426;
+    --line-soft:#2a1c1d;
+    --ink:#F2E9DC;
+    --muted:#a5917e;
+    --accent:#7A1F1F;
+    --accent-bright:#a32c2c;
+    --accent-dark:#571414;
+    --warn:#e0a63a;
+    --warn-bg:#2e2412;
+    --gold:#C8AA7A;
+    font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    background-image: radial-gradient(1100px 520px at 80% -12%, #1c100e 0%, transparent 60%);
+    background-repeat:no-repeat;
+    color:var(--ink);
+    padding:24px 16px 100px;
+    min-height:100vh;
+  }
+  .wrap{max-width:960px;margin:0 auto;}
+
+  .brand{display:flex; align-items:center; gap:14px; margin-bottom:20px;}
+  .logo{
+    width:42px; height:42px; border-radius:10px; flex-shrink:0;
+    background:linear-gradient(135deg, var(--accent-bright), var(--accent-dark));
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; font-weight:700; color:#fff;
+    box-shadow:0 4px 14px rgba(122,31,31,.35);
+  }
+  h1{font-size:21px; letter-spacing:.3px; margin:0; color:var(--ink);}
+  .sub{color:var(--muted); font-size:12.5px; margin:2px 0 0; line-height:1.7;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px;
+    margin-bottom:16px;
+    box-shadow:0 2px 10px rgba(0,0,0,.25);
+  }
+  .card h2{
+    font-size:14px; margin:0 0 12px; color:var(--gold);
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+  .badge{
+    background:var(--accent); color:#fff; border-radius:20px;
+    font-size:11px; padding:2px 10px; font-weight:600;
+  }
+  textarea{
+    width:100%; min-height:130px;
+    border:1px solid var(--line); border-radius:9px;
+    padding:11px 13px; font-size:14px; resize:vertical;
+    font-family:inherit; background:var(--card-2); color:var(--ink);
+    line-height:1.8;
+  }
+  textarea:focus, input:focus, select:focus{
+    outline:2px solid var(--accent-bright);
+    outline-offset:1px;
+  }
+  .row{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; align-items:center;}
+  button{
+    border:none; border-radius:8px; padding:9px 16px;
+    font-size:13px; font-weight:600; cursor:pointer;
+    font-family:inherit;
+    transition:transform .12s ease, background .15s ease, box-shadow .15s ease;
+  }
+  button:active{transform:translateY(1px);}
+  .btn-primary{background:var(--accent); color:#fff; box-shadow:0 2px 8px rgba(122,31,31,.3);}
+  .btn-primary:hover{background:var(--accent-bright);}
+  .btn-ghost{background:transparent; color:var(--gold); border:1px solid var(--line);}
+  .btn-ghost:hover{background:var(--card-2);}
+  .btn-danger{background:transparent; color:#e0793a; border:1px solid #5a3620;}
+  .btn-danger:hover{background:var(--warn-bg);}
+  .kbd-hint{font-size:11px; color:var(--muted);}
+
+  .field-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:10px 12px;
+    margin-top:6px;
+  }
+  @media (max-width:640px){ .field-grid{grid-template-columns:1fr 1fr;} }
+  .field{display:flex; flex-direction:column; gap:4px;}
+  .field label{font-size:11px; color:var(--muted); font-weight:600;}
+  .field input, .field select{
+    border:1px solid var(--line); border-radius:7px;
+    padding:8px 9px; font-size:13px; font-family:inherit;
+    background:var(--card-2); color:var(--ink); width:100%;
+  }
+  .field input:disabled{color:var(--gold); opacity:.8;}
+  .field input.warn, .field select.warn{
+    border-color:var(--warn); background:var(--warn-bg);
+  }
+  .hint{font-size:11.5px; color:var(--warn); margin:0 0 10px;}
+  .edit-hint{font-size:12px; color:var(--gold); margin:0 0 10px; display:none;}
+  .settings-toggle{
+    font-size:12px; color:var(--gold); cursor:pointer; user-select:none;
+    display:inline-flex; align-items:center; gap:4px;
+  }
+  .settings-toggle:hover{text-decoration:underline;}
+
+  .filter{
+    border:1px solid var(--line); border-radius:8px;
+    padding:7px 12px; font-size:12.5px; font-family:inherit;
+    background:var(--card-2); color:var(--ink);
+    min-width:220px; margin-inline-start:auto;
+  }
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  th,td{
+    border-bottom:1px solid var(--line-soft);
+    padding:8px 9px; text-align:right;
+    white-space:nowrap; max-width:150px;
+    overflow:hidden; text-overflow:ellipsis;
+  }
+  th{
+    color:var(--muted); font-weight:600; font-size:11px;
+    position:sticky; top:0; background:var(--card); z-index:2;
+  }
+  tbody tr:hover td{background:var(--card-2);}
+  td.num{color:var(--muted); font-size:11px;}
+  td.phone{direction:ltr; text-align:right; font-variant-numeric:tabular-nums;}
+  .table-scroll{overflow-x:auto; max-height:420px; overflow-y:auto; border-radius:8px;}
+  .table-scroll::-webkit-scrollbar{height:8px; width:8px;}
+  .table-scroll::-webkit-scrollbar-thumb{background:var(--line); border-radius:8px;}
+  .empty{text-align:center; color:var(--muted); padding:28px 10px; font-size:13px;}
+  .chip{
+    display:inline-block; padding:2px 9px; border-radius:14px;
+    font-size:11px; font-weight:600;
+    background:color-mix(in srgb, var(--c, var(--gold)) 15%, transparent);
+    color:var(--c, var(--gold));
+    border:1px solid color-mix(in srgb, var(--c, var(--gold)) 35%, transparent);
+  }
+  .icon-btn{
+    background:transparent; border:none; cursor:pointer;
+    font-size:14px; padding:2px 6px; border-radius:6px;
+  }
+  .icon-btn.edit{color:var(--gold);}
+  .icon-btn.del{color:#e0793a;}
+  .icon-btn:hover{background:var(--line-soft);}
+
+  .footer-bar{
+    position:sticky; bottom:12px;
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:12px 16px; margin-top:6px;
+    flex-wrap:wrap; gap:10px;
+    box-shadow:0 -2px 18px rgba(0,0,0,.45);
+  }
+  .count{font-size:13px; color:var(--muted);}
+  .count b{color:var(--gold);}
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+    background:var(--accent-dark); color:#fff; padding:10px 18px; border-radius:22px;
+    font-size:13px; opacity:0; pointer-events:none; transition:opacity .25s;
+    display:flex; align-items:center; gap:12px; z-index:100;
+    box-shadow:0 6px 20px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1; pointer-events:auto;}
+  .toast-action{
+    background:transparent; border:1px solid rgba(255,255,255,.4);
+    color:#ffd9a0; padding:3px 12px; font-size:12px; border-radius:14px;
+  }
+  .toast-action:hover{background:rgba(255,255,255,.1);}
+
+  .emp-stats{display:flex; gap:10px; flex-wrap:wrap;}
+  .emp-card{
+    background:var(--card-2); border:1px solid var(--line);
+    border-radius:10px; padding:12px 14px; min-width:130px; flex:1;
+  }
+  .emp-card .name{font-size:12px; color:var(--muted); font-weight:600;}
+  .emp-card .num{font-size:26px; color:var(--gold); font-weight:700; margin:4px 0;}
+  .emp-card button{
+    font-size:11px; padding:4px 10px;
+    background:transparent; color:#e0793a; border:1px solid #5a3620;
+  }
+  .stats-total{margin-top:12px; font-size:12.5px; color:var(--muted);}
+  .stats-total b{color:var(--gold);}
+
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.65);
+    align-items:center; justify-content:center; z-index:50;
+    backdrop-filter:blur(2px);
+  }
+  /* login gate: fully opaque so no customer data shows before sign-in */
+  .login-gate{
+    display:none; position:fixed; inset:0; background:var(--bg);
+    background-image: radial-gradient(1100px 520px at 80% -12%, #1c100e 0%, transparent 60%);
+    align-items:center; justify-content:center; z-index:200;
+  }
+  .login-gate.show{display:flex;}
+  .login-card{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:28px; width:92%; max-width:360px;
+    box-shadow:0 10px 40px rgba(0,0,0,.6);
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .login-card .logo{margin:0 auto 4px;}
+  .login-card h3{margin:0; color:var(--gold); font-size:16px; text-align:center;}
+  .login-card input{
+    border:1px solid var(--line); border-radius:8px;
+    padding:10px 12px; font-size:14px; font-family:inherit;
+    background:var(--card-2); color:var(--ink);
+  }
+  .login-card input[type="email"]{direction:ltr; text-align:left;}
+  .login-err{color:#e0793a; font-size:12px; min-height:16px; text-align:center;}
+  .modal-overlay.show{display:flex;}
+  .modal{
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:22px; max-width:500px; width:92%;
+    box-shadow:0 10px 40px rgba(0,0,0,.6);
+  }
+  .modal h3{margin:0 0 14px; color:var(--gold); font-size:15px; line-height:1.7;}
+  .modal .row{justify-content:flex-start; margin-top:16px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="brand">
+    <div class="logo">B</div>
+    <div>
+      <h1>Boxy Order Builder</h1>
+      <p class="sub">الصق رسالة التلغرام، تحقق من الحقول، ثم أضفها للجدول. صدّرها كملف CSV جاهز للرفع على Boxy.<br><span id="storageNote">⚠ الطلبات تُحفظ محلياً في هذا المتصفح — استخدم «نسخة احتياطية» لنقل القائمة إلى جهاز آخر.</span></p>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2>1. الصق الرسالة <span class="badge">Paste</span></h2>
+    <textarea id="rawMsg" placeholder="اكتب رسالة الطلب هنا"></textarea>
+    <div class="row">
+      <button class="btn-primary" onclick="handleParse()">تحليل الرسالة</button>
+      <button class="btn-ghost" onclick="document.getElementById('rawMsg').value=''; document.getElementById('rawMsg').focus();">مسح</button>
+      <span class="kbd-hint">Ctrl+Enter للتحليل السريع</span>
+      <span class="settings-toggle" style="margin-inline-start:auto;" onclick="toggleSettings()">⚙ الإعدادات الافتراضية</span>
+      <span class="settings-toggle" onclick="openStats()">📊 إحصائيات الموظفين</span>
+      <span class="settings-toggle" id="logoutBtn" style="display:none;" onclick="doLogout()">🚪 تسجيل خروج</span>
+    </div>
+    <div id="settingsPanel" style="display:none; margin-top:12px; border-top:1px solid var(--line); padding-top:12px;">
+      <div class="field-grid">
+        <div class="field"><label>مقاس الطرد (package size)</label>
+          <select id="defPackageSize"><option selected>S</option><option>M</option><option>L</option><option>XL</option></select>
+        </div>
+        <div class="field"><label>قابل للكسر؟</label>
+          <select id="defFragile"><option value="FALSE" selected>FALSE</option><option value="TRUE">TRUE</option></select>
+        </div>
+        <div class="field"><label>تحكم بالحرارة؟</label>
+          <select id="defTemp"><option value="FALSE" selected>FALSE</option><option value="TRUE">TRUE</option></select>
+        </div>
+        <div class="field"><label>الدفع عند الاستلام؟</label>
+          <select id="defCOD"><option value="TRUE" selected>TRUE</option><option value="FALSE">FALSE</option></select>
+        </div>
+        <div class="field"><label>نوع الطلب (type)</label>
+          <select id="defType"><option selected>DEFAULT</option><option>RETURN</option><option>EXCHANGE</option></select>
+        </div>
+        <div class="field"><label>فحص الهوية؟</label>
+          <select id="defIdCheck"><option value="FALSE" selected>FALSE</option><option value="TRUE">TRUE</option></select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="reviewCard" style="display:none;">
+    <h2>2. تحقق وعدّل <span class="badge">Review</span></h2>
+    <div id="editHint" class="edit-hint"></div>
+    <div id="warnHint" class="hint" style="display:none;">⚠ الحقول الملوّنة تحتاج مراجعة يدوية</div>
+    <div class="field-grid" id="reviewFields"></div>
+    <div class="row">
+      <button class="btn-primary" id="addBtn" onclick="addToTable()">➕ أضف إلى القائمة</button>
+      <button class="btn-ghost" onclick="cancelReview()">إلغاء</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. الطلبات <span class="badge" id="orderCountBadge">0</span>
+      <input id="filterBox" class="filter" placeholder="🔍 بحث بالهاتف، المنتج، المنطقة…" oninput="renderTable()">
+    </h2>
+    <div class="table-scroll">
+      <table id="ordersTable">
+        <thead><tr>
+          <th>#</th><th>المنتج</th><th>الهاتف</th><th>المحافظة</th><th>المنطقة</th>
+          <th>العنوان</th><th>ملاحظات</th><th>السعر</th><th>الموظف</th><th></th>
+        </tr></thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+      <div class="empty" id="emptyState">لا توجد طلبات بعد — الصق رسالة وابدأ</div>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <span class="count" id="footerCount"><b>0</b> طلب</span>
+    <div class="row" style="margin:0;">
+      <button class="btn-danger" onclick="clearAll()">مسح الكل</button>
+      <button class="btn-ghost" onclick="exportBackup()">💾 نسخة احتياطية</button>
+      <button class="btn-ghost" onclick="document.getElementById('importFile').click()">استيراد</button>
+      <button class="btn-primary" onclick="exportCSV()">⬇ تصدير CSV (Boxy)</button>
+    </div>
+  </div>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+</div>
+
+<div class="modal-overlay" id="statsModal">
+  <div class="modal">
+    <h3>📊 إحصائيات الموظفين</h3>
+    <div class="emp-stats" id="empStatsGrid"></div>
+    <div class="stats-total" id="statsTotal"></div>
+    <div class="row">
+      <button class="btn-ghost" onclick="closeStats()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <h3 id="confirmMsg"></h3>
+    <div class="row">
+      <button class="btn-primary" onclick="_confirmYes()">تأكيد</button>
+      <button class="btn-ghost" onclick="_confirmNo()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="login-gate" id="loginGate">
+  <div class="login-card">
+    <div class="logo">B</div>
+    <h3>Boxy Order Builder — تسجيل الدخول</h3>
+    <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" autocomplete="username">
+    <input type="password" id="loginPass" placeholder="كلمة المرور" autocomplete="current-password">
+    <div class="login-err" id="loginErr"></div>
+    <button class="btn-primary" onclick="doLogin()">دخول</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const HEADERS = ["client name","primary phone number","secondary phone number","province","area","address","delivery instruction","merchant order id","product name","price","package size","is fragile","temperature control","payment on delivery","shipment fee by customer","type","fee_customer_payable","id_check","qlue_link_verification"];
+const EMPLOYEES = ["Yousif","Hasan","Hussein"];
+const EMP_COLORS = {"Yousif":"#c8aa7a","Hasan":"#8fbf9f","Hussein":"#b98fbf"};
+
+// 18 Iraqi governorates: canonical Arabic name, alternate Arabic spellings, and English/
+// transliterated aliases (matched only against Latin-script text in the message)
+const GOVERNORATES = [
+  {ar:"بغداد", altAr:["بغدد"], en:["baghdad"]},
+  {ar:"البصرة", altAr:["البصره"], en:["basra","basrah"]},
+  {ar:"نينوى", altAr:["الموصل"], en:["nineveh","ninawa","mosul"]},
+  {ar:"أربيل", altAr:["اربيل","هولير"], en:["erbil","hawler","arbil"]},
+  {ar:"السليمانية", altAr:["سليمانية"], en:["sulaymaniyah","sulaimaniya","slemani","sulaymaniya"]},
+  {ar:"دهوك", altAr:[], en:["duhok","dohuk"]},
+  {ar:"كركوك", altAr:[], en:["kirkuk"]},
+  {ar:"الأنبار", altAr:["الانبار"], en:["anbar","ramadi","fallujah"]},
+  {ar:"بابل", altAr:[], en:["babil","babylon","hillah","hilla"]},
+  {ar:"كربلاء", altAr:[], en:["karbala","kerbala"]},
+  {ar:"النجف", altAr:[], en:["najaf"]},
+  {ar:"القادسية", altAr:[], en:["qadisiyyah","diwaniyah","diwaniya"]},
+  {ar:"المثنى", altAr:[], en:["muthanna","samawah"]},
+  {ar:"ذي قار", altAr:[], en:["dhiqar","nasiriyah","nasiriya"]},
+  {ar:"ميسان", altAr:[], en:["maysan","amarah","amara"]},
+  {ar:"واسط", altAr:[], en:["wasit","kut"]},
+  {ar:"ديالى", altAr:[], en:["diyala","baqubah","baquba"]},
+  {ar:"صلاح الدين", altAr:[], en:["salahaldin","tikrit","samarra"]}
+];
+const PROVINCES = GOVERNORATES.map(g=>g.ar);
+
+// neighborhood/district lists per governorate — curated well-known areas, not exhaustive.
+// NOTE: entries that double as very common generic words (الحي، العمارة…) must NOT be added;
+// they hijack ordinary address text. Sorted longest-first at startup so compound names
+// (حي الجهاد، بغداد الجديدة) win over their shorter substrings.
+const AREAS_BY_GOVERNORATE = {
+  "بغداد": ["سيدية","السيدية","الشعب","الكرادة","زيونة","المنصور","الجادرية","الدورة","البياع","الغزالية","الحرية","الشعلة","الاعظمية","الأعظمية","الكاظمية","الرشيد","حي الجامعة","الزعفرانية","الوزيرية","باب المعظم","الحارثية","اليرموك","الجهاد","العامرية","الشيخ عمر","الصدرية","المدائن","الطالبية","الرصافة","الكرخ","المشتل","العدل","حي الجهاد","بغداد الجديدة","المعامل","ابو غريب","التاجي","الفضل","الوشاش","حي اور","الرشيدية","الحبيبية","سبع البور","الشعب الجديد","الرحمانية","الأمين"],
+  "البصرة": ["العشار","الأصمعي","الجزائر","المعقل","الطويسة","البراضعية","الخورة","أبو الخصيب","الزبير","القبلة","الهارثة","حي الجمهورية","حي الزهراء","حي الحسين","شط العرب","حي الاندلس","الجبيلة","مدينة الامل السكنية","مدينة الامل"],
+  "نينوى": ["الموصل القديمة","الزهور","النور","الكرامة","الشفاء","حي السلام","حي الانتصار","الدواسة","بعشيقة","تلعفر","سنجار","القيارة"],
+  "أربيل": ["عنكاوة","بختياري","دارتو","بستان","برايتي","قاضي"],
+  "السليمانية": ["سەرچنار","بەکرەجۆ","چوارباخ","گەرمیان"],
+  "دهوك": ["مالطا","زاخو","سميل","العمادية"],
+  "كركوك": ["الشورجة","الاسكان","الحسينية","الوسيطي","الجولاق","المصلى","الواحدة"],
+  "الأنبار": ["الرمادي","الفلوجة","هيت","حديثة","القائم","عنه"],
+  "بابل": ["الحلة","المحاويل","الهاشمية","المسيب","الكفل"],
+  "كربلاء": ["حي العباس","باب طويريج","حي التعليمي","الحسينية","الحر"],
+  "النجف": ["الكوفة","حي النصر","حي الأمير","حي الجمهوري","حي السلام","المشخاب"],
+  "القادسية": ["الديوانية","عفك","الشامية","الحمزة"],
+  "المثنى": ["السماوة","الرميثة","الخضر","السلمان"],
+  "ذي قار": ["الناصرية","سوق الشيوخ","الرفاعي","الشطرة","الجبايش"],
+  "ميسان": ["المجر الكبير","علي الغربي","قلعة صالح"],
+  "واسط": ["الكوت","النعمانية","الصويرة"],
+  "ديالى": ["بعقوبة","المقدادية","خانقين","بلدروز","الخالص"],
+  "صلاح الدين": ["تكريت","سامراء","بيجي","الدجيل","بلد"]
+};
+Object.values(AREAS_BY_GOVERNORATE).forEach(list=>list.sort((a,b)=>b.length-a.length));
+
+const SIZE_NOTE_PATTERN = /اكبر\s*شي|أكبر\s*شي|اصغر\s*شي|أصغر\s*شي|اكبر\s*مقاس|أكبر\s*مقاس|اصغر\s*مقاس|أصغر\s*مقاس|الأكبر|الاكبر|الأصغر|الاصغر|وزن|طول|قياس|مقاس|حجم|سم\b|سنتم|كيلو|كغم|كغ\b|متر\b|وسط\b|متوسط|ميديم|لارج|سمول|دبل\s*اكس|فري\s*سايز|\b(4XL|3XL|2XL|XXXL|XXL|XL|S|M|L)\b/i;
+const SIZE_TOKEN = /\b(4XL|3XL|2XL|XXXL|XXL|XL|S|M|L)\b/i;
+const ADDR_WORDS = /شارع|محلة|زقاق|قرب|مجاور|بناية|دار\b|جانب|مقابل|نزلة|تقاطع|جسر|فرع|عمارة|خلف|وره|امام|أمام/;
+const CONTACT_NOTE_PATTERN = /يفضل|الرجاء|يرجى|رجاء/i;
+const PHONE_LABELS = /الرقم|رقم الهاتف|رقم الموبايل|الموبايل|رقم|تلفون|هاتف/g;
+const PRICE_LABELS = /الحساب الكلي|المبلغ الكلي|السعر الكلي|المبلغ|السعر|مع التوصيل|شامل التوصيل|بدون توصيل|التوصيل/g;
+const ADDRESS_LABELS = /العنوان|عنوان|ساكن/g;
+const HEIGHT_LABELS = /طولي|الطول|طول|height|ht/gi;
+const WEIGHT_LABELS = /وزني|الوزن|وزن|weight|wt|كغم|كيلوغرام|كيلو|kg/gi;
+const GENERIC_ADDRESS_FILLERS = new Set(["حي","منطقة","محلة","الحي","المنطقة","المحلة"]);
+const FILLERS = new Set(["اي","ايه","يعني","امم","طيب","زين","اها","او"]);
+
+/* ============================================================
+   إعداد Firebase — للمشاركة المباشرة بين الموظفين
+   الصق قيم مشروعك هنا (من Firebase Console → Project settings →
+   Your apps → Web app). ما دامت القيم تبدأ بـ PASTE يعمل التطبيق
+   بالوضع المحلي (حفظ في المتصفح فقط، بدون تسجيل دخول).
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "PASTE_API_KEY",
+  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+  databaseURL: "PASTE_DATABASE_URL",
+  projectId: "PASTE_PROJECT_ID"
+};
+const CLOUD = !/^PASTE/.test(FIREBASE_CONFIG.apiKey);
+let db = null, fbAuth = null, cloudListenersAttached = false;
+
+let currentParsed = null;
+let orders = [];
+let empStats = {};
+let editingId = null;
+let lastDeleted = null;
+let toastTimer = null;
+
+/* ---------- storage: shared window.storage when hosted in an environment that provides
+   it, otherwise the browser's localStorage (per-device) ---------- */
+const store = {
+  async get(key){
+    if(window.storage && window.storage.get){
+      try{ const r = await window.storage.get(key, true); if(r && r.value !== undefined && r.value !== null) return r.value; }catch(e){}
+    }
+    try{ return localStorage.getItem(key); }catch(e){ return null; }
+  },
+  async set(key, val){
+    if(window.storage && window.storage.set){
+      try{ await window.storage.set(key, val, true); return; }catch(e){}
+    }
+    try{ localStorage.setItem(key, val); }catch(e){ console.error('storage error', e); }
+  }
+};
+
+function esc(s){
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toggleSettings(){
+  const p = document.getElementById('settingsPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+}
+
+let _confirmCallback = null;
+function showConfirm(message, onYes){
+  document.getElementById('confirmMsg').textContent = message;
+  _confirmCallback = onYes;
+  document.getElementById('confirmModal').classList.add('show');
+}
+function _confirmYes(){
+  document.getElementById('confirmModal').classList.remove('show');
+  if(_confirmCallback) _confirmCallback();
+  _confirmCallback = null;
+}
+function _confirmNo(){
+  document.getElementById('confirmModal').classList.remove('show');
+  _confirmCallback = null;
+}
+
+function normalizeDigits(str){
+  // Arabic-Indic ٠-٩ and Persian-keyboard ۰-۹ variants both appear in pasted messages
+  const map = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9',
+               '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'};
+  return str.replace(/[٠-٩۰-۹]/g, d => map[d]);
+}
+
+function escapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function flexiblePattern(word){
+  // strip a leading 'ال' so it can be re-attached as optional — Arabic word boundaries
+  // don't behave reliably with \b, so the boundary is enforced by requiring no Arabic
+  // letter immediately before/after the match (blocks false hits like "فضل" inside "يفضل")
+  let core = word.replace(/^ال/, '');
+  let esc = escapeRegex(core);
+  esc = esc.replace(/ة|ه/g, '[ةه]').replace(/ي|ى/g, '[يى]').replace(/[أإآا]/g, '[أإآا]');
+  esc = esc.replace(/ء$/, 'ء?'); // trailing hamza (e.g. كربلاء) is often dropped in casual spelling
+  return new RegExp('(?<![\\u0621-\\u064A])(?:ال)?' + esc + '(?![\\u0621-\\u064A])');
+}
+function stripFillers(str){
+  return str.split(/\s+/).filter(w=>w && !FILLERS.has(w)).join(' ').trim();
+}
+function matchEnglishGovernorate(text){
+  for(const gov of GOVERNORATES){
+    for(const alias of (gov.en||[])){
+      let re = new RegExp('\\b' + escapeRegex(alias) + '\\b', 'i');
+      let m = text.match(re);
+      if(m) return {ar: gov.ar, re};
+    }
+  }
+  return null;
+}
+
+// used only to decide where the leading product-name block ends: true if the line looks like
+// address/governorate/area/price/height-weight content rather than another product. Uses
+// non-global regex literals throughout (never the shared global HEIGHT_LABELS/WEIGHT_LABELS/
+// PRICE_LABELS constants) since repeated .test() calls on a global regex carry lastIndex state
+// between calls and would silently skip matches.
+function looksLikeAddressOrMeta(line){
+  if(/طولي|الطول|طول|height|ht|وزني|الوزن|وزن|weight|wt|كغم|كيلوغرام|كيلو|kg/i.test(line)) return true;
+  if(/(\d{1,3})\s*(الف|ألف)/.test(line)) return true;
+  if(/الحساب الكلي|المبلغ الكلي|السعر الكلي|المبلغ|السعر|مع التوصيل|شامل التوصيل|بدون توصيل|التوصيل/.test(line)) return true;
+  for(const gov of GOVERNORATES){
+    const variants = [gov.ar, ...(gov.altAr||[])];
+    if(variants.some(v=>flexiblePattern(v).test(line))) return true;
+  }
+  for(const areas of Object.values(AREAS_BY_GOVERNORATE)){
+    if(areas.some(a=>flexiblePattern(a).test(line))) return true;
+  }
+  return false;
+}
+
+function getDefaults(){
+  return {
+    packageSize: document.getElementById('defPackageSize')?.value || "S",
+    fragile: document.getElementById('defFragile')?.value || "FALSE",
+    temp: document.getElementById('defTemp')?.value || "FALSE",
+    cod: document.getElementById('defCOD')?.value || "TRUE",
+    type: document.getElementById('defType')?.value || "DEFAULT",
+    idCheck: document.getElementById('defIdCheck')?.value || "FALSE"
+  };
+}
+
+function parseMessage(raw){
+  let text = normalizeDigits(raw);
+  text = text.replace(/[:؛;]/g, ' '); // normalize punctuation
+  let lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const d = getDefaults();
+
+  let result = {
+    "client name":"A",
+    "primary phone number":"",
+    "secondary phone number":"",
+    "province":"",
+    "area":"",
+    "address":"",
+    "delivery instruction":"",
+    "merchant order id":"",
+    "product name":"",
+    "price":"",
+    "package size": d.packageSize,
+    "is fragile": d.fragile,
+    "temperature control": d.temp,
+    "payment on delivery": d.cod,
+    "shipment fee by customer":"False",
+    "type": d.type,
+    "fee_customer_payable":"",
+    "id_check": d.idCheck,
+    "qlue_link_verification":"",
+    "employee": EMPLOYEES[0]
+  };
+
+  if(!lines.length) return result;
+
+  let noteParts = [];
+  let sizeTokens = [];
+  let govExplicit = false;
+
+  function stripProductSize(line){
+    let m = line.match(SIZE_TOKEN);
+    if(m){
+      sizeTokens.push(m[0].toUpperCase());
+      line = line.replace(m[0],'').trim().replace(/مقاس\s*$/,'').trim();
+    }
+    return line;
+  }
+
+  // product name: the first line, plus any immediately-following lines that are also product
+  // descriptions (multiple products in one order) rather than numbers/phones — each one's own
+  // size token is stripped out and merged into a single delivery-instruction note. A line
+  // always counts as another product if it carries its own size token; otherwise it still
+  // counts as long as it doesn't look like address/governorate/area/price/height-weight
+  // content (so two plain product lines with no sizes, like "بجامة بوابة بيضة", both land
+  // in "product name" instead of the second one being silently dropped). But once any product
+  // in this order has an explicit size, later lines must also carry one to keep merging —
+  // otherwise a customer-name line with no size (following a block of sized products) would
+  // be mistaken for yet another unsized product
+  let productLines = [stripProductSize(lines[0])];
+  let consumed = 1;
+  for(let i=1; i<lines.length; i++){
+    let candidate = lines[i];
+    let normalizedCandidate = normalizeDigits(candidate).replace(/\s/g,'');
+    let isPureNumber = /^[0-9]+([.,][0-9]+)?$/.test(normalizedCandidate);
+    let isPhone = /(?:(?:\+|00)?964)?0?7\d{9}/.test(normalizedCandidate);
+    if(isPureNumber || isPhone) break;
+    if(sizeTokens.length > 0){
+      if(!SIZE_TOKEN.test(candidate)) break;
+    } else if(looksLikeAddressOrMeta(candidate)){
+      break;
+    }
+    productLines.push(stripProductSize(candidate));
+    consumed++;
+  }
+  result["product name"] = productLines.filter(Boolean).join(" + ");
+  if(sizeTokens.length){
+    // if every product shares the same size, just say it once; otherwise list them in the
+    // same order as "product name"'s " + "-joined list so each size lines up positionally
+    let uniqueSizes = [...new Set(sizeTokens)];
+    noteParts.push("المقاس: " + (uniqueSizes.length === 1 ? uniqueSizes[0] : sizeTokens.join("/")));
+  }
+
+  let restLines = lines.slice(consumed);
+  let addressParts = [];
+
+  // pass 1: strip phone / price / province / area from each line, keep per-line flags for later
+  let lineWorks = restLines.map(line=>{
+    let work = stripFillers(line);
+    work = work.replace(ADDRESS_LABELS,' ').trim();
+
+    // --- phone: tolerant of spaces/dashes between digit groups (e.g. "0770 006 8881") and
+    // the +964 / 00964 prefixes; supports a second distinct number; and auto-corrects a
+    // number typed/pasted backwards (a common RTL input mistake) ---
+    let rawPhoneMatches = work.match(/(?:(?:\+|00)?964[\s-]*)?0?7(?:[\s-]?\d){9}/g) || [];
+    let phoneDigits = rawPhoneMatches.map(m=>m.replace(/\D/g,''));
+    rawPhoneMatches.forEach(raw=>{ work = work.replace(raw,' '); });
+    (work.match(/\d{10,11}/g) || []).forEach(run=>{
+      let reversed = run.split('').reverse().join('');
+      if(/^0?7\d{9}$/.test(reversed)){
+        phoneDigits.push(reversed);
+        work = work.replace(run,' ');
+      }
+    });
+    if(phoneDigits.length){
+      phoneDigits.forEach(pd=>{
+        let digits = pd.replace(/^(00)?964/,'').replace(/^0/,'');
+        if(!/^7\d{9}$/.test(digits)) return;
+        let full = "964" + digits;
+        if(!result["primary phone number"]){
+          result["primary phone number"] = full;
+        } else if(!result["secondary phone number"] && full !== result["primary phone number"]){
+          result["secondary phone number"] = full;
+        }
+      });
+      work = work.replace(PHONE_LABELS,' ').trim();
+    }
+
+    // --- price: "X الف" (thousands) takes priority, then plain/comma numbers ---
+    let priceCandidates = [];
+    let thousandMatch = work.match(/(\d{1,3})\s*(الف|ألف)/);
+    if(thousandMatch){
+      priceCandidates.push({val: parseInt(thousandMatch[1],10)*1000, str: thousandMatch[0]});
+    }
+    let plainMatches = work.match(/\d{1,3}(?:[,.]\d{3})+|\d{4,7}/g);
+    if(plainMatches){
+      plainMatches.forEach(m=>{
+        let num = parseInt(m.replace(/[,.]/g,''),10);
+        if(num >= 250) priceCandidates.push({val:num, str:m});
+      });
+    }
+    if(priceCandidates.length){
+      let best = priceCandidates.sort((a,b)=>b.val-a.val)[0];
+      result["price"] = best.val;
+      work = work.replace(best.str,' ').trim();
+      work = work.replace(PRICE_LABELS,' ').trim();
+    }
+
+    // --- governorate: located first (without stripping yet) so its own area list gets
+    // priority in the area search below. A governorate name directly preceded by "حي" is a
+    // neighborhood named after a governorate (e.g. "حي المثنى" in Samarra), not a real
+    // governorate mention, so it is skipped ---
+    let govHit = null, govHitPattern = null;
+    for(const gov of GOVERNORATES){
+      const variants = [gov.ar, ...(gov.altAr||[])];
+      for(const v of variants){
+        const re = flexiblePattern(v);
+        const m = re.exec(work);
+        if(!m) continue;
+        if(/(^|\s)حي\s*$/.test(work.slice(0, m.index))) continue;
+        govHit = gov.ar; govHitPattern = re; break;
+      }
+      if(govHit) break;
+    }
+    if(!govHit){
+      let enHit = matchEnglishGovernorate(work);
+      if(enHit){ govHit = enHit.ar; govHitPattern = enHit.re; }
+    }
+
+    // --- area/neighborhood: same-line governorate's list first, then the message-level
+    // province, then everything else — the same area name can exist in two governorates
+    // (e.g. الحسينية in both كركوك and كربلاء), so context must pick the right one ---
+    let areaFound = null, areaGov = null;
+    const priorityGov = govHit || result["province"] || null;
+    const areaSearchOrder = priorityGov
+      ? [priorityGov, ...Object.keys(AREAS_BY_GOVERNORATE).filter(g=>g!==priorityGov)]
+      : Object.keys(AREAS_BY_GOVERNORATE);
+    areaSearch:
+    for(const gov of areaSearchOrder){
+      for(const area of (AREAS_BY_GOVERNORATE[gov]||[])){
+        let re = flexiblePattern(area);
+        if(re.test(work)){
+          areaFound = area; areaGov = gov;
+          work = work.replace(re,' ').trim();
+          break areaSearch;
+        }
+      }
+    }
+    if(govHitPattern){ work = work.replace(govHitPattern,' ').trim(); }
+
+    // explicit governorate mention wins; an area-only line may set the province but never
+    // overrides one that was explicitly named earlier in the message
+    if(govHit){ result["province"] = govHit; govExplicit = true; }
+    else if(areaGov && !govExplicit){ result["province"] = areaGov; }
+    if(areaFound) result["area"] = areaFound;
+
+    let provFound = govHit || areaGov;
+
+    // clean up leftover separators (e.g. "province - area - street" hyphenation)
+    work = work.replace(/\s*-\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+
+    return {work, provFound, areaFound};
+  });
+
+  // pass 2: weight/height — explicit unit-suffixed numbers ("168cm", "60kg") are checked first
+  // since the unit removes any ambiguity; bare numbers in typical human ranges are the fallback.
+  // These often arrive as two separate lines, each holding a single number, so both checks run
+  // across the whole message rather than requiring both values on the same line
+  let weight=null, height=null, weightIdx=null, heightIdx=null, weightStr=null, heightStr=null;
+  lineWorks.forEach((entry, idx)=>{
+    if(height===null){
+      let hm = entry.work.match(/(\d{2,3}(?:[.,]\d{1,2})?)\s*cm\b/i);
+      if(hm){ height=parseFloat(hm[1].replace(',','.')); heightStr=hm[0]; heightIdx=idx; }
+    }
+    if(weight===null){
+      let wm = entry.work.match(/(\d{2,3}(?:[.,]\d{1,2})?)\s*kg\b/i);
+      if(wm){ weight=parseFloat(wm[1].replace(',','.')); weightStr=wm[0]; weightIdx=idx; }
+    }
+  });
+  lineWorks.forEach((entry, idx)=>{
+    let bareNums = entry.work.match(/\b\d{2,3}(?:[.,]\d{1,2})?\b/g);
+    if(!bareNums) return;
+    bareNums.forEach(n=>{
+      let num = parseFloat(n.replace(',','.'));
+      if(num>150 && num<=250 && height===null){ height=num; heightStr=n; heightIdx=idx; }
+      else if(num>=30 && num<120 && weight===null){ weight=num; weightStr=n; weightIdx=idx; }
+    });
+  });
+  if(weight!==null && height!==null){
+    noteParts.push("الوزن: "+weight+" - الطول: "+height);
+    lineWorks[heightIdx].work = lineWorks[heightIdx].work.replace(heightStr,' ').replace(HEIGHT_LABELS,' ').trim();
+    lineWorks[weightIdx].work = lineWorks[weightIdx].work.replace(weightStr,' ').replace(WEIGHT_LABELS,' ').trim();
+  }
+
+  // pass 3: whatever text remains on each line is a size/note keyword, a contact preference,
+  // or address detail — checked in that order so a contact note (e.g. "يفضل الاتصال عالواتساب")
+  // never gets swallowed by the weight/height pairing in pass 2, which only ever looks at numbers
+  lineWorks.forEach(({work, provFound, areaFound})=>{
+    if(SIZE_NOTE_PATTERN.test(work)){
+      noteParts.push(work.trim());
+    } else if(CONTACT_NOTE_PATTERN.test(work)){
+      noteParts.push(work.trim());
+    } else if(ADDR_WORDS.test(work) || provFound || areaFound){
+      // leftover descriptive text -> address detail (unless it's just a bare connector
+      // word like "حي" with nothing else left after its neighborhood was already matched)
+      let trimmed = work.trim();
+      if(trimmed && !GENERIC_ADDRESS_FILLERS.has(trimmed)) addressParts.push(trimmed);
+    }
+    // otherwise: leftover noise (stray labels/filler) with no recognizable signal is discarded
+  });
+
+  result["delivery instruction"] = noteParts.join(" - ");
+  result["address"] = addressParts.filter(Boolean).join(" - ");
+
+  return result;
+}
+
+const VISIBLE_FIELDS = [
+  {key:"primary phone number", label:"primary phone number"},
+  {key:"secondary phone number", label:"secondary phone number"},
+  {key:"province", label:"province"},
+  {key:"area", label:"area"},
+  {key:"address", label:"address"},
+  {key:"delivery instruction", label:"delivery instruction"},
+  {key:"product name", label:"product name"},
+  {key:"price", label:"price"},
+  {key:"package size", label:"package size"}
+];
+
+function handleParse(){
+  const raw = document.getElementById('rawMsg').value.trim();
+  if(!raw){ showToast("الصق رسالة أولاً"); return; }
+  editingId = null;
+  currentParsed = parseMessage(raw);
+  // default the employee selector to the last one used on this device
+  try{ const last = localStorage.getItem('boxy-last-emp'); if(last && EMPLOYEES.includes(last)) currentParsed.employee = last; }catch(e){}
+  renderReview(currentParsed);
+}
+
+function renderReview(data){
+  const grid = document.getElementById('reviewFields');
+  grid.innerHTML = '';
+  let anyWarn = false;
+
+  // client name: always fixed "A", never a warning
+  const nameField = document.createElement('div');
+  nameField.className = 'field';
+  nameField.innerHTML = `<label>client name</label><input data-key="client name" value="A" disabled>`;
+  grid.appendChild(nameField);
+
+  VISIBLE_FIELDS.forEach(({key})=>{
+    const val = data[key] !== undefined ? data[key] : '';
+    const isWarn = (key==="province" && !val) || (key==="primary phone number" && !val) || (key==="price" && !val);
+    if(isWarn) anyWarn = true;
+    const field = document.createElement('div');
+    field.className = 'field';
+    field.innerHTML = `<label>${esc(key)}</label><input data-key="${esc(key)}" value="${esc(val)}" class="${isWarn?'warn':''}">`;
+    grid.appendChild(field);
+  });
+
+  // employee field (internal only, not part of CSV headers)
+  const empField = document.createElement('div');
+  empField.className = 'field';
+  const options = EMPLOYEES.map(e=>`<option value="${esc(e)}" ${e===data.employee?'selected':''}>${esc(e)}</option>`).join('');
+  empField.innerHTML = `<label>الموظف (internal)</label><select data-key="employee">${options}</select>`;
+  grid.appendChild(empField);
+
+  const editHint = document.getElementById('editHint');
+  const addBtn = document.getElementById('addBtn');
+  if(editingId !== null){
+    const pos = orders.findIndex(o=>o._id===editingId);
+    editHint.textContent = `✎ تعديل الطلب رقم ${pos+1}`;
+    editHint.style.display = 'block';
+    addBtn.textContent = '💾 حفظ التعديل';
+  } else {
+    editHint.style.display = 'none';
+    addBtn.textContent = '➕ أضف إلى القائمة';
+  }
+
+  document.getElementById('warnHint').style.display = anyWarn ? 'block' : 'none';
+  document.getElementById('reviewCard').style.display = 'block';
+  document.getElementById('reviewCard').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function cancelReview(){
+  document.getElementById('reviewCard').style.display = 'none';
+  editingId = null;
+}
+
+function newLocalId(){
+  return 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+function stripId(order){
+  const copy = Object.assign({}, order);
+  delete copy._id;
+  return copy;
+}
+
+async function loadOrders(){
+  try{
+    const val = await store.get('boxy-orders');
+    if(val){ orders = JSON.parse(val); }
+    if(!Array.isArray(orders)) orders = [];
+  }catch(e){ orders = []; }
+  orders.forEach(o=>{ if(!o._id) o._id = newLocalId(); }); // legacy rows saved before ids existed
+  renderTable();
+}
+
+async function saveOrders(){
+  await store.set('boxy-orders', JSON.stringify(orders));
+}
+
+/* ---------- cloud sync: every write goes to Firebase; these listeners
+   receive all changes (ours and other employees') and re-render ---------- */
+function attachCloudListeners(){
+  if(cloudListenersAttached) return;
+  cloudListenersAttached = true;
+  db.ref('orders').on('value', snap=>{
+    const val = snap.val() || {};
+    // push keys sort chronologically, so the table keeps insertion order
+    orders = Object.keys(val).sort().map(k=>Object.assign({_id:k}, val[k]));
+    renderTable();
+  });
+  db.ref('empStats').on('value', snap=>{
+    empStats = snap.val() || {};
+    EMPLOYEES.forEach(e=>{ if(!(e in empStats)) empStats[e]=0; });
+  });
+}
+
+function bumpStat(emp, delta){
+  if(!emp) return;
+  if(CLOUD){
+    db.ref('empStats/'+emp).set(firebase.database.ServerValue.increment(delta));
+  } else {
+    empStats[emp] = Math.max(0, (empStats[emp]||0) + delta);
+    saveEmpStats();
+  }
+}
+
+async function loadEmpStats(){
+  try{
+    const val = await store.get('boxy-employee-stats');
+    if(val){ empStats = JSON.parse(val); }
+  }catch(e){ empStats = {}; }
+  EMPLOYEES.forEach(e=>{ if(!(e in empStats)) empStats[e] = 0; });
+}
+
+async function saveEmpStats(){
+  await store.set('boxy-employee-stats', JSON.stringify(empStats));
+}
+
+function collectReviewOrder(){
+  const inputs = document.querySelectorAll('#reviewFields input, #reviewFields select');
+  const order = { "client name": "A" };
+  inputs.forEach(inp=>{
+    if(inp.dataset.key === "client name") return;
+    order[inp.dataset.key] = String(inp.value).trim();
+  });
+  // fill remaining hidden/constant header fields
+  const d = getDefaults();
+  order["merchant order id"] = "";
+  order["is fragile"] = order["is fragile"] || d.fragile;
+  order["temperature control"] = order["temperature control"] || d.temp;
+  order["payment on delivery"] = order["payment on delivery"] || d.cod;
+  order["shipment fee by customer"] = "False"; // always locked to False per request
+  order["type"] = order["type"] || d.type;
+  order["fee_customer_payable"] = "";
+  order["id_check"] = order["id_check"] || d.idCheck;
+  order["qlue_link_verification"] = "";
+  return order;
+}
+
+function addToTable(){
+  const order = collectReviewOrder();
+  if(editingId === null && order["primary phone number"]){
+    const dupIdx = orders.findIndex(o=>o["primary phone number"] && o["primary phone number"]===order["primary phone number"]);
+    if(dupIdx !== -1){
+      showConfirm(`نفس رقم الهاتف موجود بالطلب رقم ${dupIdx+1} — إضافة على أي حال؟`, ()=>commitOrder(order));
+      return;
+    }
+  }
+  commitOrder(order);
+}
+
+function commitOrder(order){
+  const emp = order.employee || EMPLOYEES[0];
+  try{ localStorage.setItem('boxy-last-emp', emp); }catch(e){}
+
+  if(editingId !== null){
+    const idx = orders.findIndex(o=>o._id===editingId);
+    if(idx === -1){ editingId = null; showToast("الطلب لم يعد موجوداً — ربما حذفه موظف آخر"); return; }
+    const oldEmp = orders[idx].employee;
+    if(oldEmp !== emp){ bumpStat(oldEmp, -1); bumpStat(emp, 1); }
+    if(CLOUD){
+      db.ref('orders/'+editingId).set(stripId(order));
+    } else {
+      order._id = editingId;
+      orders[idx] = order;
+      saveOrders(); renderTable();
+    }
+    editingId = null;
+    showToast("تم حفظ التعديل ✓");
+  } else {
+    bumpStat(emp, 1);
+    if(CLOUD){
+      db.ref('orders').push(stripId(order));
+    } else {
+      order._id = newLocalId();
+      orders.push(order);
+      saveOrders(); renderTable();
+    }
+    showToast("تمت الإضافة ✓");
+    document.getElementById('rawMsg').value = '';
+  }
+  document.getElementById('reviewCard').style.display = 'none';
+}
+
+function startEdit(id){
+  const found = orders.find(o=>o._id===id);
+  if(!found) return;
+  editingId = id;
+  currentParsed = Object.assign({}, found);
+  renderReview(currentParsed);
+}
+
+function fmtPrice(p){
+  const n = Number(p);
+  return (p !== "" && !isNaN(n)) ? n.toLocaleString('en-US') : esc(p);
+}
+
+function renderTable(){
+  const body = document.getElementById('ordersBody');
+  const empty = document.getElementById('emptyState');
+  body.innerHTML = '';
+  document.getElementById('orderCountBadge').textContent = orders.length;
+
+  const totalPrice = orders.reduce((s,o)=>{ const n=Number(o.price); return s + (isNaN(n)?0:n); },0);
+  document.getElementById('footerCount').innerHTML =
+    `<b>${orders.length}</b> طلب — المجموع: <b>${totalPrice.toLocaleString('en-US')}</b> د.ع`;
+
+  const q = (document.getElementById('filterBox')?.value || '').trim().toLowerCase();
+  const visible = orders.map((o,i)=>({o,i})).filter(({o})=>{
+    if(!q) return true;
+    return ["primary phone number","secondary phone number","product name","province","area","address","delivery instruction","employee","price"]
+      .some(k=>String(o[k]||'').toLowerCase().includes(q));
+  });
+
+  if(!orders.length){
+    empty.textContent = 'لا توجد طلبات بعد — الصق رسالة وابدأ';
+    empty.style.display='block';
+    document.getElementById('ordersTable').style.display='none';
+    return;
+  }
+  if(!visible.length){
+    empty.textContent = 'لا نتائج مطابقة للبحث';
+    empty.style.display='block';
+    document.getElementById('ordersTable').style.display='none';
+    return;
+  }
+  empty.style.display='none';
+  document.getElementById('ordersTable').style.display='table';
+
+  visible.forEach(({o,i})=>{
+    const tr = document.createElement('tr');
+    const empColor = EMP_COLORS[o.employee] || 'var(--gold)';
+    tr.innerHTML = `
+      <td class="num">${i+1}</td>
+      <td title="${esc(o["product name"])}">${esc(o["product name"])}</td>
+      <td class="phone" title="${esc(o["primary phone number"])}${o["secondary phone number"]?' / '+esc(o["secondary phone number"]):''}">${esc(o["primary phone number"])}</td>
+      <td>${esc(o["province"])}</td>
+      <td>${esc(o["area"])}</td>
+      <td title="${esc(o["address"])}">${esc(o["address"])}</td>
+      <td title="${esc(o["delivery instruction"])}">${esc(o["delivery instruction"])}</td>
+      <td>${fmtPrice(o["price"])}</td>
+      <td><span class="chip" style="--c:${empColor}">${esc(o["employee"]||'')}</span></td>
+      <td>
+        <button class="icon-btn edit" title="تعديل" onclick="startEdit('${o._id}')">✎</button>
+        <button class="icon-btn del" title="حذف" onclick="deleteOrder('${o._id}')">✕</button>
+      </td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function deleteOrder(id){
+  const idx = orders.findIndex(o=>o._id===id);
+  if(idx === -1) return;
+  const removed = orders[idx];
+  lastDeleted = {order: Object.assign({}, removed), id, index: idx};
+  bumpStat(removed.employee, -1);
+  if(CLOUD){
+    db.ref('orders/'+id).remove();
+  } else {
+    orders.splice(idx,1);
+    saveOrders(); renderTable();
+  }
+  showToast("تم حذف الطلب", {actionLabel:"تراجع", onAction: undoDelete, duration: 5000});
+}
+
+function undoDelete(){
+  if(!lastDeleted) return;
+  bumpStat(lastDeleted.order.employee, 1);
+  if(CLOUD){
+    // restoring under the same push key puts it back in its original position
+    db.ref('orders/'+lastDeleted.id).set(stripId(lastDeleted.order));
+  } else {
+    orders.splice(Math.min(lastDeleted.index, orders.length), 0, lastDeleted.order);
+    saveOrders(); renderTable();
+  }
+  lastDeleted = null;
+  showToast("تم استرجاع الطلب ✓");
+}
+
+function clearAll(){
+  if(!orders.length){ showToast("لا توجد طلبات لمسحها"); return; }
+  const msg = CLOUD
+    ? `مسح كل الطلبات (${orders.length}) عند جميع الموظفين؟ لا يمكن التراجع. (عدادات الموظفين لا تتأثر)`
+    : `مسح كل الطلبات (${orders.length}) من القائمة؟ لا يمكن التراجع. (عدادات الموظفين لا تتأثر)`;
+  showConfirm(msg, ()=>{
+    lastDeleted = null;
+    if(CLOUD){
+      db.ref('orders').remove();
+    } else {
+      orders = [];
+      saveOrders(); renderTable();
+    }
+    showToast("تم مسح القائمة");
+  });
+}
+
+function csvEscape(val){
+  val = String(val === undefined || val === null ? '' : val);
+  if(/[",\n]/.test(val)){
+    val = '"' + val.replace(/"/g,'""') + '"';
+  }
+  return val;
+}
+
+function buildCSV(){
+  let rows = [HEADERS.join(',')];
+  orders.forEach(o=>{
+    rows.push(HEADERS.map(h=>csvEscape(o[h])).join(','));
+  });
+  return '\uFEFF' + rows.join('\r\n'); // BOM so Excel opens Arabic text as UTF-8
+}
+
+function downloadFile(content, filename, mime){
+  const blob = new Blob([content], {type: mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportCSV(){
+  if(!orders.length){ showToast("لا توجد طلبات للتصدير"); return; }
+  const today = new Date().toISOString().slice(0,10);
+  downloadFile(buildCSV(), `boxy-orders-${today}.csv`, 'text/csv;charset=utf-8;');
+  showToast(`تم تصدير ${orders.length} طلب ✓`);
+}
+
+function exportBackup(){
+  const today = new Date().toISOString().slice(0,10);
+  const payload = JSON.stringify({version:1, exported:new Date().toISOString(), orders, empStats}, null, 1);
+  downloadFile(payload, `boxy-backup-${today}.json`, 'application/json');
+  showToast("تم تنزيل النسخة الاحتياطية ✓");
+}
+
+function importBackup(ev){
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    let data;
+    try{ data = JSON.parse(reader.result); }
+    catch(e){ showToast("ملف غير صالح"); return; }
+    const incoming = Array.isArray(data) ? data : (Array.isArray(data.orders) ? data.orders : null);
+    if(!incoming){ showToast("ملف غير صالح — لا توجد طلبات فيه"); return; }
+    showConfirm(`استبدال القائمة الحالية (${orders.length} طلب) بالمستوردة (${incoming.length} طلب)؟`, ()=>{
+      if(CLOUD){
+        db.ref('orders').remove().then(()=>{
+          incoming.forEach(o=>db.ref('orders').push(stripId(o)));
+        });
+        if(data.empStats && typeof data.empStats === 'object'){
+          db.ref('empStats').set(data.empStats);
+        }
+      } else {
+        orders = incoming;
+        orders.forEach(o=>{ if(!o._id) o._id = newLocalId(); });
+        if(data.empStats && typeof data.empStats === 'object'){
+          empStats = data.empStats;
+          EMPLOYEES.forEach(e=>{ if(!(e in empStats)) empStats[e]=0; });
+          saveEmpStats();
+        }
+        saveOrders();
+        renderTable();
+      }
+      showToast(`تم استيراد ${incoming.length} طلب ✓`);
+    });
+  };
+  reader.readAsText(file);
+}
+
+function showToast(msg, opts){
+  opts = opts || {};
+  const t = document.getElementById('toast');
+  t.innerHTML = '';
+  const span = document.createElement('span');
+  span.textContent = msg;
+  t.appendChild(span);
+  if(opts.actionLabel){
+    const b = document.createElement('button');
+    b.className = 'toast-action';
+    b.textContent = opts.actionLabel;
+    b.onclick = ()=>{ t.classList.remove('show'); if(opts.onAction) opts.onAction(); };
+    t.appendChild(b);
+  }
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), opts.duration || 2200);
+}
+
+function renderEmpStats(){
+  const grid = document.getElementById('empStatsGrid');
+  grid.innerHTML = '';
+  let total = 0;
+  EMPLOYEES.forEach(emp=>{
+    total += (empStats[emp]||0);
+    const card = document.createElement('div');
+    card.className = 'emp-card';
+    const c = EMP_COLORS[emp] || 'var(--gold)';
+    card.innerHTML = `
+      <div class="name"><span class="chip" style="--c:${c}">${esc(emp)}</span></div>
+      <div class="num">${empStats[emp]||0}</div>
+      <button onclick="resetEmp('${esc(emp)}')">تصفير بعد الراتب</button>
+    `;
+    grid.appendChild(card);
+  });
+  document.getElementById('statsTotal').innerHTML = `مجموع الطلبات المسجلة: <b>${total}</b> — العدادات تنخفض تلقائياً عند حذف طلب.`;
+}
+
+function resetEmp(emp){
+  showConfirm(`تصفير عداد ${emp} إلى 0؟`, ()=>{
+    if(CLOUD){
+      db.ref('empStats/'+emp).set(0);
+      empStats[emp] = 0; // local echo until the listener syncs
+    } else {
+      empStats[emp] = 0;
+      saveEmpStats();
+    }
+    renderEmpStats();
+    showToast(`تم تصفير ${emp}`);
+  });
+}
+
+function openStats(){
+  renderEmpStats();
+  document.getElementById('statsModal').classList.add('show');
+}
+function closeStats(){
+  document.getElementById('statsModal').classList.remove('show');
+}
+
+/* ---------- global UX wiring ---------- */
+document.getElementById('rawMsg').addEventListener('keydown', e=>{
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); handleParse(); }
+});
+document.querySelectorAll('.modal-overlay').forEach(ov=>{
+  ov.addEventListener('click', e=>{
+    if(e.target === ov){ ov.classList.remove('show'); _confirmCallback = null; }
+  });
+});
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape'){
+    document.querySelectorAll('.modal-overlay.show').forEach(ov=>ov.classList.remove('show'));
+    _confirmCallback = null;
+  }
+});
+
+/* ---------- login (cloud mode only) ---------- */
+async function doLogin(){
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginErr');
+  errEl.textContent = '';
+  if(!email || !pass){ errEl.textContent = 'أدخل البريد وكلمة المرور'; return; }
+  try{
+    await fbAuth.signInWithEmailAndPassword(email, pass);
+  }catch(e){
+    errEl.textContent = 'فشل تسجيل الدخول — تحقق من البريد وكلمة المرور';
+  }
+}
+function doLogout(){
+  showConfirm('تسجيل الخروج من هذا الجهاز؟', ()=>fbAuth.signOut());
+}
+document.getElementById('loginPass').addEventListener('keydown', e=>{
+  if(e.key === 'Enter') doLogin();
+});
+
+(async function init(){
+  if(CLOUD){
+    document.getElementById('loginGate').classList.add('show');
+    document.getElementById('storageNote').textContent =
+      '☁ القائمة مشتركة ومباشرة — أي إضافة أو تعديل يظهر عند جميع الموظفين فوراً.';
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.database();
+    fbAuth = firebase.auth();
+    fbAuth.onAuthStateChanged(user=>{
+      const gate = document.getElementById('loginGate');
+      if(user){
+        gate.classList.remove('show');
+        document.getElementById('logoutBtn').style.display = 'inline-flex';
+        attachCloudListeners();
+        document.getElementById('rawMsg').focus();
+      } else {
+        gate.classList.add('show');
+        document.getElementById('logoutBtn').style.display = 'none';
+        document.getElementById('loginPass').value = '';
+      }
+    });
+  } else {
+    await loadEmpStats();
+    await loadOrders();
+    document.getElementById('rawMsg').focus();
+  }
+})();
+</script>
+</body>
+</html>
