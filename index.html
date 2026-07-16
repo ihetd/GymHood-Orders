@@ -35,12 +35,15 @@
   body{
     margin:0;
     background:var(--bg);
-    background-image: radial-gradient(1100px 520px at 80% -12%, #1c100e 0%, transparent 60%);
+    background-image:
+      radial-gradient(1100px 520px at 80% -12%, #1c100e 0%, transparent 60%),
+      radial-gradient(800px 420px at 0% 105%, #150e08 0%, transparent 55%);
     background-repeat:no-repeat;
     color:var(--ink);
     padding:24px 16px 100px;
     min-height:100vh;
   }
+  ::selection{background:var(--accent); color:#fff;}
   .wrap{max-width:960px;margin:0 auto;}
 
   .brand{display:flex; align-items:center; gap:18px; margin-bottom:20px;}
@@ -50,8 +53,18 @@
   }
   .logo img{width:100%; height:100%; object-fit:contain;}
   .logo.logo-sm{width:64px; height:64px;}
-  h1{font-size:21px; letter-spacing:.3px; margin:0; color:var(--ink);}
+  h1{font-size:21px; letter-spacing:.3px; margin:0; color:var(--ink); display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
   .sub{color:var(--muted); font-size:12.5px; margin:2px 0 0; line-height:1.7;}
+  .conn{
+    font-size:10.5px; font-weight:600; padding:2px 10px; border-radius:12px;
+    border:1px solid; letter-spacing:0;
+  }
+  .conn.on{color:#7fd49a; border-color:#2c5c3c; background:rgba(46,204,113,.08);}
+  .conn.off{color:#e0793a; border-color:#5a3620; background:var(--warn-bg);}
+  .version{
+    text-align:center; color:var(--muted); font-size:11px;
+    margin:16px 0 0; opacity:.7; letter-spacing:.2px;
+  }
 
   .card{
     background:var(--card);
@@ -65,8 +78,13 @@
     font-size:14px; margin:0 0 12px; color:var(--gold);
     display:flex; align-items:center; gap:8px; flex-wrap:wrap;
   }
+  .card h2::before{
+    content:""; width:4px; height:15px; border-radius:2px; flex-shrink:0;
+    background:linear-gradient(180deg, var(--accent-bright), var(--accent-dark));
+  }
   .badge{
-    background:var(--accent); color:#fff; border-radius:20px;
+    background:linear-gradient(135deg, var(--accent-bright), var(--accent-dark));
+    color:#fff; border-radius:20px;
     font-size:11px; padding:2px 10px; font-weight:600;
   }
   textarea{
@@ -88,6 +106,7 @@
     transition:transform .12s ease, background .15s ease, box-shadow .15s ease;
   }
   button:active{transform:translateY(1px);}
+  button:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
   .btn-primary{background:var(--accent); color:#fff; box-shadow:0 2px 8px rgba(122,31,31,.3);}
   .btn-primary:hover{background:var(--accent-bright);}
   .btn-ghost{background:transparent; color:var(--gold); border:1px solid var(--line);}
@@ -139,10 +158,12 @@
     color:var(--muted); font-weight:600; font-size:11px;
     position:sticky; top:0; background:var(--card); z-index:2;
   }
+  tbody tr:nth-child(even) td{background:rgba(255,255,255,.018);}
   tbody tr:hover td{background:var(--card-2);}
   td.num{color:var(--muted); font-size:11px;}
-  td.phone{direction:ltr; text-align:right; font-variant-numeric:tabular-nums;}
-  .table-scroll{overflow-x:auto; max-height:420px; overflow-y:auto; border-radius:8px;}
+  td.phone{direction:ltr; text-align:right; font-variant-numeric:tabular-nums; cursor:copy;}
+  td.phone:hover{color:var(--gold);}
+  .table-scroll{overflow-x:auto; max-height:420px; overflow-y:auto; border-radius:8px; border:1px solid var(--line-soft);}
   .table-scroll::-webkit-scrollbar{height:8px; width:8px;}
   .table-scroll::-webkit-scrollbar-thumb{background:var(--line); border-radius:8px;}
   .empty{text-align:center; color:var(--muted); padding:28px 10px; font-size:13px;}
@@ -242,7 +263,7 @@
   <header class="brand">
     <div class="logo"><img src="assets/logo-header.png" alt="GymHood"></div>
     <div>
-      <h1>GymHood Orders</h1>
+      <h1>GymHood Orders <span class="conn" id="connBadge" style="display:none;"></span></h1>
       <p class="sub">الصق رسالة التلغرام، تحقق من الحقول، ثم أضفها للجدول. صدّرها كملف CSV جاهز للرفع على Boxy.<br><span id="storageNote">⚠ الطلبات تُحفظ محلياً في هذا المتصفح — استخدم «نسخة احتياطية» لنقل القائمة إلى جهاز آخر.</span></p>
     </div>
   </header>
@@ -319,7 +340,11 @@
     </div>
   </div>
   <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
+  <p class="version" id="versionLine"></p>
 </div>
+
+<datalist id="provinceList"></datalist>
+<datalist id="areaList"></datalist>
 
 <div class="modal-overlay" id="statsModal">
   <div class="modal">
@@ -363,24 +388,24 @@ const EMP_COLORS = {"Yousif":"#c8aa7a","Hasan":"#8fbf9f","Hussein":"#b98fbf"};
 // 18 Iraqi governorates: canonical Arabic name, alternate Arabic spellings, and English/
 // transliterated aliases (matched only against Latin-script text in the message)
 const GOVERNORATES = [
-  {ar:"بغداد", altAr:["بغدد"], en:["baghdad"]},
+  {ar:"بغداد", altAr:["بغدد"], en:["baghdad","bagdad"]},
   {ar:"البصرة", altAr:["البصره"], en:["basra","basrah"]},
   {ar:"نينوى", altAr:["الموصل"], en:["nineveh","ninawa","mosul"]},
   {ar:"أربيل", altAr:["اربيل","هولير"], en:["erbil","hawler","arbil"]},
-  {ar:"السليمانية", altAr:["سليمانية"], en:["sulaymaniyah","sulaimaniya","slemani","sulaymaniya"]},
+  {ar:"السليمانية", altAr:["سليمانية"], en:["sulaymaniyah","sulaimaniya","slemani","sulaymaniya","sulaimani"]},
   {ar:"دهوك", altAr:[], en:["duhok","dohuk"]},
   {ar:"كركوك", altAr:[], en:["kirkuk"]},
   {ar:"الأنبار", altAr:["الانبار"], en:["anbar","ramadi","fallujah"]},
   {ar:"بابل", altAr:[], en:["babil","babylon","hillah","hilla"]},
-  {ar:"كربلاء", altAr:[], en:["karbala","kerbala"]},
+  {ar:"كربلاء", altAr:[], en:["karbala","kerbala","karbalaa"]},
   {ar:"النجف", altAr:[], en:["najaf"]},
-  {ar:"القادسية", altAr:[], en:["qadisiyyah","diwaniyah","diwaniya"]},
-  {ar:"المثنى", altAr:[], en:["muthanna","samawah"]},
-  {ar:"ذي قار", altAr:[], en:["dhiqar","nasiriyah","nasiriya"]},
+  {ar:"القادسية", altAr:["الديوانية"], en:["qadisiyyah","diwaniyah","diwaniya"]},
+  {ar:"المثنى", altAr:[], en:["muthanna","samawah","samawa"]},
+  {ar:"ذي قار", altAr:[], en:["dhiqar","dhi qar","thi qar","nasiriyah","nasiriya"]},
   {ar:"ميسان", altAr:[], en:["maysan","amarah","amara"]},
   {ar:"واسط", altAr:[], en:["wasit","kut"]},
   {ar:"ديالى", altAr:[], en:["diyala","baqubah","baquba"]},
-  {ar:"صلاح الدين", altAr:[], en:["salahaldin","tikrit","samarra"]}
+  {ar:"صلاح الدين", altAr:[], en:["salahaldin","salahuddin","tikrit","samarra"]}
 ];
 const PROVINCES = GOVERNORATES.map(g=>g.ar);
 
@@ -389,24 +414,24 @@ const PROVINCES = GOVERNORATES.map(g=>g.ar);
 // they hijack ordinary address text. Sorted longest-first at startup so compound names
 // (حي الجهاد، بغداد الجديدة) win over their shorter substrings.
 const AREAS_BY_GOVERNORATE = {
-  "بغداد": ["سيدية","السيدية","الشعب","الكرادة","زيونة","المنصور","الجادرية","الدورة","البياع","الغزالية","الحرية","الشعلة","الاعظمية","الأعظمية","الكاظمية","الرشيد","حي الجامعة","الزعفرانية","الوزيرية","باب المعظم","الحارثية","اليرموك","الجهاد","العامرية","الشيخ عمر","الصدرية","المدائن","الطالبية","الرصافة","الكرخ","المشتل","العدل","حي الجهاد","بغداد الجديدة","المعامل","ابو غريب","التاجي","الفضل","الوشاش","حي اور","الرشيدية","الحبيبية","سبع البور","الشعب الجديد","الرحمانية","الأمين"],
-  "البصرة": ["العشار","الأصمعي","الجزائر","المعقل","الطويسة","البراضعية","الخورة","أبو الخصيب","الزبير","القبلة","الهارثة","حي الجمهورية","حي الزهراء","حي الحسين","شط العرب","حي الاندلس","الجبيلة","مدينة الامل السكنية","مدينة الامل"],
-  "نينوى": ["الموصل القديمة","الزهور","النور","الكرامة","الشفاء","حي السلام","حي الانتصار","الدواسة","بعشيقة","تلعفر","سنجار","القيارة"],
-  "أربيل": ["عنكاوة","بختياري","دارتو","بستان","برايتي","قاضي"],
-  "السليمانية": ["سەرچنار","بەکرەجۆ","چوارباخ","گەرمیان"],
-  "دهوك": ["مالطا","زاخو","سميل","العمادية"],
-  "كركوك": ["الشورجة","الاسكان","الحسينية","الوسيطي","الجولاق","المصلى","الواحدة"],
-  "الأنبار": ["الرمادي","الفلوجة","هيت","حديثة","القائم","عنه"],
-  "بابل": ["الحلة","المحاويل","الهاشمية","المسيب","الكفل"],
-  "كربلاء": ["حي العباس","باب طويريج","حي التعليمي","الحسينية","الحر"],
-  "النجف": ["الكوفة","حي النصر","حي الأمير","حي الجمهوري","حي السلام","المشخاب"],
-  "القادسية": ["الديوانية","عفك","الشامية","الحمزة"],
-  "المثنى": ["السماوة","الرميثة","الخضر","السلمان"],
-  "ذي قار": ["الناصرية","سوق الشيوخ","الرفاعي","الشطرة","الجبايش"],
-  "ميسان": ["المجر الكبير","علي الغربي","قلعة صالح"],
-  "واسط": ["الكوت","النعمانية","الصويرة"],
-  "ديالى": ["بعقوبة","المقدادية","خانقين","بلدروز","الخالص"],
-  "صلاح الدين": ["تكريت","سامراء","بيجي","الدجيل","بلد"]
+  "بغداد": ["مدينة الصدر","بغداد الجديدة","حي الجامعة","حي الجهاد","سبع البور","الشعب الجديد","شارع فلسطين","حي القاهرة","حي تونس","باب المعظم","باب الشيخ","الباب الشرقي","الشيخ عمر","سلمان باك","ابو دشير","ابو غريب","حي اور","حي الغدير","حي البنوك","حي العامل","حي الاعلام","جسر ديالى","الزعفرانية","الرحمانية","الحسينية","البلديات","الصالحية","العطيفية","الكريعات","الصليخ","العلاوي","العبيدي","المأمون","الداوودي","البتاويين","الكمالية","الفضيلية","الرستمية","المحمودية","اليوسفية","اللطيفية","الطارمية","النهروان","الرضوانية","الشورجة","السيدية","الشعب","الكرادة","زيونة","المنصور","الجادرية","الدورة","البياع","الغزالية","الحرية","الشعلة","الاعظمية","الكاظمية","الرشيد","الوزيرية","الحارثية","اليرموك","الجهاد","العامرية","الصدرية","المدائن","الطالبية","الرصافة","الكرخ","المشتل","العدل","المعامل","التاجي","الفضل","الوشاش","الرشيدية","الحبيبية","الأمين","الدولعي"],
+  "البصرة": ["مدينة الامل السكنية","مدينة الامل","حي الجمهورية","حي الزهراء","حي الحسين","حي الاندلس","حي الموظفين","شط العرب","أبو الخصيب","مناوي باشا","خمسة ميل","ياسين خريبط","ام قصر","العشار","الأصمعي","الجزائر","المعقل","الطويسة","البراضعية","الخورة","الزبير","القبلة","الهارثة","الجبيلة","التنومة","القرنة","الفاو","سفوان","الدير","الجمعيات","الرباط"],
+  "نينوى": ["الموصل القديمة","الموصل الجديدة","حمام العليل","وادي حجر","باب الطوب","النبي يونس","حي العربي","المجموعة الثقافية","حي السلام","حي الانتصار","الحمدانية","قره قوش","برطلة","تلكيف","الشيخان","ربيعة","زمار","الفيصلية","الزهور","النور","الكرامة","الشفاء","الدواسة","بعشيقة","تلعفر","سنجار","القيارة"],
+  "أربيل": ["عنكاوة","بختياري","دارتو","بستان","برايتي","قاضي","شقلاوة","سوران","رواندز","كويسنجق","خبات","مخمور","ديانا","بحركة","تايراوة","باداوة","شورش","زانكو"],
+  "السليمانية": ["سەرچنار","بەکرەجۆ","چوارباخ","گەرمیان","رانية","دوكان","كلار","جمجمال","دربنديخان","حلبجة","سيد صادق","بنجوين","سرجنار","بكرجو"],
+  "دهوك": ["مالطا","زاخو","سميل","العمادية","عقرة","بردرش","زاويتة","سرسنك"],
+  "كركوك": ["التون كوبري","تازة خورماتو","الشورجة","الاسكان","الحسينية","الوسيطي","الجولاق","المصلى","الواحدة","الحويجة","داقوق","الدبس","رحيماوة","العروبة"],
+  "الأنبار": ["الرمادي","الفلوجة","هيت","حديثة","القائم","عنه","عانة","الحبانية","الخالدية","الرطبة","راوة","الكرمة","الصقلاوية","البغدادي"],
+  "بابل": ["سدة الهندية","الحلة","المحاويل","الهاشمية","المسيب","الكفل","الاسكندرية","المدحتية","القاسم","الشوملي","جبلة"],
+  "كربلاء": ["حي العباس","باب طويريج","حي التعليمي","عين التمر","الحسينية","الحر","طويريج"],
+  "النجف": ["الكوفة","حي النصر","حي الأمير","حي الجمهوري","حي السلام","حي الانصار","المشخاب","المناذرة","الحيدرية","الحنانة","الغري"],
+  "القادسية": ["الديوانية","عفك","الشامية","الحمزة","الشنافية","غماس","الدغارة","البدير"],
+  "المثنى": ["السماوة","الرميثة","الخضر","السلمان","الوركاء","الدراجي"],
+  "ذي قار": ["سوق الشيوخ","قلعة سكر","سيد دخيل","الناصرية","الرفاعي","الشطرة","الجبايش","الغراف","الفهود","البطحاء","الاصلاح","اريدو"],
+  "ميسان": ["المجر الكبير","علي الغربي","علي الشرقي","قلعة صالح","الميمونة","الكحلاء","المشرح","كميت"],
+  "واسط": ["شيخ سعد","الكوت","النعمانية","الصويرة","العزيزية","الزبيدية","الموفقية","بدرة","جصان"],
+  "ديالى": ["بني سعد","ابو صيدا","بعقوبة","المقدادية","خانقين","بلدروز","الخالص","جلولاء","السعدية","مندلي","بهرز","المنصورية","الوجيهية","كنعان","هبهب"],
+  "صلاح الدين": ["طوز خورماتو","تكريت","سامراء","بيجي","الدجيل","بلد","الشرقاط","الضلوعية","الاسحاقي","يثرب","العلم"]
 };
 Object.values(AREAS_BY_GOVERNORATE).forEach(list=>list.sort((a,b)=>b.length-a.length));
 
@@ -683,8 +708,9 @@ function parseMessage(raw){
     }
 
     // --- governorate: located first (without stripping yet) so its own area list gets
-    // priority in the area search below. A governorate name directly preceded by "حي" is a
-    // neighborhood named after a governorate (e.g. "حي المثنى" in Samarra), not a real
+    // priority in the area search below. A governorate name directly preceded by حي/شارع/
+    // جسر/طريق is a neighborhood, street, or bridge named after a governorate (e.g.
+    // "حي المثنى" in Samarra, "شارع بغداد" in Mosul, "جسر ديالى" in Baghdad), not a real
     // governorate mention, so it is skipped ---
     let govHit = null, govHitPattern = null;
     for(const gov of GOVERNORATES){
@@ -693,7 +719,7 @@ function parseMessage(raw){
         const re = flexiblePattern(v);
         const m = re.exec(work);
         if(!m) continue;
-        if(/(^|\s)حي\s*$/.test(work.slice(0, m.index))) continue;
+        if(/(^|\s)(حي|شارع|جسر|طريق)\s*$/.test(work.slice(0, m.index))) continue;
         govHit = gov.ar; govHitPattern = re; break;
       }
       if(govHit) break;
@@ -830,9 +856,16 @@ function renderReview(data){
     if(isWarn) anyWarn = true;
     const field = document.createElement('div');
     field.className = 'field';
-    field.innerHTML = `<label>${esc(key)}</label><input data-key="${esc(key)}" value="${esc(val)}" class="${isWarn?'warn':''}">`;
+    // province/area get autocomplete datalists; the area list follows the chosen province
+    const listAttr = key==="province" ? ' list="provinceList"' : key==="area" ? ' list="areaList"' : '';
+    field.innerHTML = `<label>${esc(key)}</label><input data-key="${esc(key)}" value="${esc(val)}" class="${isWarn?'warn':''}"${listAttr}>`;
     grid.appendChild(field);
   });
+  const provInput = grid.querySelector('input[data-key="province"]');
+  if(provInput){
+    provInput.addEventListener('input', ()=>updateAreaList(provInput.value));
+    updateAreaList(provInput.value);
+  }
 
   // employee field (internal only, not part of CSV headers)
   const empField = document.createElement('div');
@@ -861,6 +894,33 @@ function renderReview(data){
 function cancelReview(){
   document.getElementById('reviewCard').style.display = 'none';
   editingId = null;
+}
+
+// fill the area autocomplete with the areas of whichever governorate is typed/selected
+function updateAreaList(provVal){
+  const v = String(provVal||'').trim();
+  const gov = GOVERNORATES.find(g=>g.ar===v || (g.altAr||[]).includes(v));
+  const list = gov ? (AREAS_BY_GOVERNORATE[gov.ar]||[]) : [];
+  document.getElementById('areaList').innerHTML = list.map(a=>`<option value="${esc(a)}">`).join('');
+}
+
+function copyPhone(num){
+  if(!num) return;
+  const done = ()=>showToast("تم نسخ الرقم ✓");
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(num).then(done).catch(()=>fallbackCopy(num, done));
+  } else {
+    fallbackCopy(num, done);
+  }
+}
+function fallbackCopy(text, done){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand('copy'); done(); }catch(e){}
+  document.body.removeChild(ta);
 }
 
 function newLocalId(){
@@ -1042,7 +1102,7 @@ function renderTable(){
     tr.innerHTML = `
       <td class="num">${i+1}</td>
       <td title="${esc(o["product name"])}">${esc(o["product name"])}</td>
-      <td class="phone" title="${esc(o["primary phone number"])}${o["secondary phone number"]?' / '+esc(o["secondary phone number"]):''}">${esc(o["primary phone number"])}</td>
+      <td class="phone" onclick="copyPhone('${esc(o["primary phone number"])}')" title="اضغط للنسخ — ${esc(o["primary phone number"])}${o["secondary phone number"]?' / '+esc(o["secondary phone number"]):''}">${esc(o["primary phone number"])}</td>
       <td>${esc(o["province"])}</td>
       <td>${esc(o["area"])}</td>
       <td title="${esc(o["address"])}">${esc(o["address"])}</td>
@@ -1279,6 +1339,12 @@ document.getElementById('loginPass').addEventListener('keydown', e=>{
 });
 
 (async function init(){
+  document.getElementById('provinceList').innerHTML =
+    PROVINCES.map(p=>`<option value="${esc(p)}">`).join('');
+  const totalAreas = Object.values(AREAS_BY_GOVERNORATE).reduce((s,l)=>s+l.length, 0);
+  document.getElementById('versionLine').textContent =
+    `GymHood Orders — تغطية ${PROVINCES.length} محافظة و ${totalAreas}+ منطقة ومدينة في العراق`;
+
   if(CLOUD){
     document.getElementById('loginGate').classList.add('show');
     document.getElementById('storageNote').textContent =
@@ -1286,6 +1352,12 @@ document.getElementById('loginPass').addEventListener('keydown', e=>{
     firebase.initializeApp(FIREBASE_CONFIG);
     db = firebase.database();
     fbAuth = firebase.auth();
+    db.ref('.info/connected').on('value', snap=>{
+      const c = document.getElementById('connBadge');
+      c.style.display = 'inline-block';
+      if(snap.val() === true){ c.textContent = '● مزامنة مباشرة'; c.className = 'conn on'; }
+      else { c.textContent = '○ غير متصل'; c.className = 'conn off'; }
+    });
     fbAuth.onAuthStateChanged(user=>{
       const gate = document.getElementById('loginGate');
       if(user){
