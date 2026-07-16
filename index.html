@@ -439,6 +439,11 @@ const SIZE_NOTE_PATTERN = /اكبر\s*شي|أكبر\s*شي|اصغر\s*شي|أص�
 const SIZE_TOKEN = /\b(4XL|3XL|2XL|XXXL|XXL|XL|S|M|L)\b/i;
 const ADDR_WORDS = /شارع|محلة|زقاق|قرب|مجاور|بناية|دار\b|جانب|مقابل|نزلة|تقاطع|جسر|فرع|عمارة|خلف|وره|امام|أمام/;
 const CONTACT_NOTE_PATTERN = /يفضل|الرجاء|يرجى|رجاء/i;
+// delivery-timing / scheduling notes — a leftover "التوصيل" (price context already
+// stripped when a price was found, so what remains is a real delivery note), an explicit
+// time window ("من 9 إلى 6"), a clock time ("الساعة 5"), or a part-of-day word. Captured
+// into the delivery instruction rather than discarded as noise.
+const DELIVERY_NOTE_PATTERN = /التوصيل|التوقيت|الوقت|الساع[ةه]|من\s*\d{1,2}\s*(?:الى|إلى|ل|-|–|حتى)\s*\d{1,2}|صباح|مساء|ظهر|العصر|بعد\s*الظهر|ليل/i;
 const PHONE_LABELS = /الرقم|رقم الهاتف|رقم الموبايل|الموبايل|رقم|تلفون|هاتف/g;
 const PRICE_LABELS = /الحساب الكلي|المبلغ الكلي|السعر الكلي|المبلغ|السعر|مع التوصيل|شامل التوصيل|بدون توصيل|التوصيل/g;
 const ADDRESS_LABELS = /العنوان|عنوان|ساكن/g;
@@ -812,6 +817,8 @@ function parseMessage(raw){
     if(SIZE_NOTE_PATTERN.test(work)){
       noteParts.push(work.trim());
     } else if(CONTACT_NOTE_PATTERN.test(work)){
+      noteParts.push(work.trim());
+    } else if(DELIVERY_NOTE_PATTERN.test(work)){
       noteParts.push(work.trim());
     } else if(ADDR_WORDS.test(work) || provFound || areaFound){
       // leftover descriptive text -> address detail (unless it's just a bare connector
