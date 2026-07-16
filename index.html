@@ -414,24 +414,24 @@ const PROVINCES = GOVERNORATES.map(g=>g.ar);
 // they hijack ordinary address text. Sorted longest-first at startup so compound names
 // (حي الجهاد، بغداد الجديدة) win over their shorter substrings.
 const AREAS_BY_GOVERNORATE = {
-  "بغداد": ["مدينة الصدر","بغداد الجديدة","حي الجامعة","حي الجهاد","سبع البور","الشعب الجديد","شارع فلسطين","حي القاهرة","حي تونس","باب المعظم","باب الشيخ","الباب الشرقي","الشيخ عمر","سلمان باك","ابو دشير","ابو غريب","حي اور","حي الغدير","حي البنوك","حي العامل","حي الاعلام","جسر ديالى","الزعفرانية","الرحمانية","الحسينية","البلديات","الصالحية","العطيفية","الكريعات","الصليخ","العلاوي","العبيدي","المأمون","الداوودي","البتاويين","الكمالية","الفضيلية","الرستمية","المحمودية","اليوسفية","اللطيفية","الطارمية","النهروان","الرضوانية","الشورجة","السيدية","الشعب","الكرادة","زيونة","المنصور","الجادرية","الدورة","البياع","الغزالية","الحرية","الشعلة","الاعظمية","الكاظمية","الرشيد","الوزيرية","الحارثية","اليرموك","الجهاد","العامرية","الصدرية","المدائن","الطالبية","الرصافة","الكرخ","المشتل","العدل","المعامل","التاجي","الفضل","الوشاش","الرشيدية","الحبيبية","الأمين","الدولعي"],
-  "البصرة": ["مدينة الامل السكنية","مدينة الامل","حي الجمهورية","حي الزهراء","حي الحسين","حي الاندلس","حي الموظفين","شط العرب","أبو الخصيب","مناوي باشا","خمسة ميل","ياسين خريبط","ام قصر","العشار","الأصمعي","الجزائر","المعقل","الطويسة","البراضعية","الخورة","الزبير","القبلة","الهارثة","الجبيلة","التنومة","القرنة","الفاو","سفوان","الدير","الجمعيات","الرباط"],
-  "نينوى": ["الموصل القديمة","الموصل الجديدة","حمام العليل","وادي حجر","باب الطوب","النبي يونس","حي العربي","المجموعة الثقافية","حي السلام","حي الانتصار","الحمدانية","قره قوش","برطلة","تلكيف","الشيخان","ربيعة","زمار","الفيصلية","الزهور","النور","الكرامة","الشفاء","الدواسة","بعشيقة","تلعفر","سنجار","القيارة"],
-  "أربيل": ["عنكاوة","بختياري","دارتو","بستان","برايتي","قاضي","شقلاوة","سوران","رواندز","كويسنجق","خبات","مخمور","ديانا","بحركة","تايراوة","باداوة","شورش","زانكو"],
-  "السليمانية": ["سەرچنار","بەکرەجۆ","چوارباخ","گەرمیان","رانية","دوكان","كلار","جمجمال","دربنديخان","حلبجة","سيد صادق","بنجوين","سرجنار","بكرجو"],
-  "دهوك": ["مالطا","زاخو","سميل","العمادية","عقرة","بردرش","زاويتة","سرسنك"],
-  "كركوك": ["التون كوبري","تازة خورماتو","الشورجة","الاسكان","الحسينية","الوسيطي","الجولاق","المصلى","الواحدة","الحويجة","داقوق","الدبس","رحيماوة","العروبة"],
-  "الأنبار": ["الرمادي","الفلوجة","هيت","حديثة","القائم","عنه","عانة","الحبانية","الخالدية","الرطبة","راوة","الكرمة","الصقلاوية","البغدادي"],
-  "بابل": ["سدة الهندية","الحلة","المحاويل","الهاشمية","المسيب","الكفل","الاسكندرية","المدحتية","القاسم","الشوملي","جبلة"],
-  "كربلاء": ["حي العباس","باب طويريج","حي التعليمي","عين التمر","الحسينية","الحر","طويريج"],
-  "النجف": ["الكوفة","حي النصر","حي الأمير","حي الجمهوري","حي السلام","حي الانصار","المشخاب","المناذرة","الحيدرية","الحنانة","الغري"],
-  "القادسية": ["الديوانية","عفك","الشامية","الحمزة","الشنافية","غماس","الدغارة","البدير"],
-  "المثنى": ["السماوة","الرميثة","الخضر","السلمان","الوركاء","الدراجي"],
-  "ذي قار": ["سوق الشيوخ","قلعة سكر","سيد دخيل","الناصرية","الرفاعي","الشطرة","الجبايش","الغراف","الفهود","البطحاء","الاصلاح","اريدو"],
-  "ميسان": ["المجر الكبير","علي الغربي","علي الشرقي","قلعة صالح","الميمونة","الكحلاء","المشرح","كميت"],
-  "واسط": ["شيخ سعد","الكوت","النعمانية","الصويرة","العزيزية","الزبيدية","الموفقية","بدرة","جصان"],
-  "ديالى": ["بني سعد","ابو صيدا","بعقوبة","المقدادية","خانقين","بلدروز","الخالص","جلولاء","السعدية","مندلي","بهرز","المنصورية","الوجيهية","كنعان","هبهب"],
-  "صلاح الدين": ["طوز خورماتو","تكريت","سامراء","بيجي","الدجيل","بلد","الشرقاط","الضلوعية","الاسحاقي","يثرب","العلم"]
+  "بغداد": ["مدينة الصدر","بغداد الجديدة","حي الجامعة","حي الجهاد","سبع البور","الشعب الجديد","شارع فلسطين","حي القاهرة","حي تونس","باب المعظم","باب الشيخ","الباب الشرقي","الشيخ عمر","سلمان باك","ابو دشير","ابو غريب","حي اور","حي الغدير","حي البنوك","حي العامل","حي الاعلام","جسر ديالى","الزعفرانية","الرحمانية","الحسينية","البلديات","الصالحية","العطيفية","الكريعات","الصليخ","العلاوي","العبيدي","المأمون","الداوودي","البتاويين","الكمالية","الفضيلية","الرستمية","المحمودية","اليوسفية","اللطيفية","الطارمية","النهروان","الرضوانية","الشورجة","السيدية","الشعب","الكرادة","زيونة","المنصور","الجادرية","الدورة","البياع","الغزالية","الحرية","الشعلة","الاعظمية","الكاظمية","الرشيد","الوزيرية","الحارثية","اليرموك","الجهاد","العامرية","الصدرية","المدائن","الطالبية","الرصافة","الكرخ","المشتل","العدل","المعامل","التاجي","الفضل","الوشاش","الرشيدية","الحبيبية","الأمين","الدولعي","حي النعيرية","حي الصناعات","القنطرة","حي العلاء","قادسية الدفاع","حي السعيدية","الآثار","الكرادة الشرقية","حي النور","البتين","الحكيمية","حي الامام الأعظم","حي الرافدين"],
+  "البصرة": ["مدينة الامل السكنية","مدينة الامل","حي الجمهورية","حي الزهراء","حي الحسين","حي الاندلس","حي الموظفين","شط العرب","أبو الخصيب","مناوي باشا","خمسة ميل","ياسين خريبط","ام قصر","العشار","الأصمعي","الجزائر","المعقل","الطويسة","البراضعية","الخورة","الزبير","القبلة","الهارثة","الجبيلة","التنومة","القرنة","الفاو","سفوان","الدير","الجمعيات","الرباط","حي الاسكان","حي الشرقية","الميناء","المعهد","كليات البصرة","الإسكندرية","الفاحامة","أم الأصابع","الشيباني","العراقي","الأعيان"],
+  "نينوى": ["الموصل القديمة","الموصل الجديدة","حمام العليل","وادي حجر","باب الطوب","النبي يونس","حي العربي","المجموعة الثقافية","حي السلام","حي الانتصار","الحمدانية","قره قوش","برطلة","تلكيف","الشيخان","ربيعة","زمار","الفيصلية","الزهور","النور","الكرامة","الشفاء","الدواسة","بعشيقة","تلعفر","سنجار","القيارة","حي الميدان","حي الندوة","حي المعلمين","حي النساء","الشورجة الموصل","حي الثورة","تل عفر","الموصل القرى","الحمام البيضاء"],
+  "أربيل": ["عنكاوة","بختياري","دارتو","بستان","برايتي","قاضي","شقلاوة","سوران","رواندز","كويسنجق","خبات","مخمور","ديانا","بحركة","تايراوة","باداوة","شورش","زانكو","بردسور","برزنجة","ديانة","سرسنك","وانة","كلاويز"],
+  "السليمانية": ["سەرچنار","بەکرەجۆ","چوارباخ","گەرمیان","رانية","دوكان","كلار","جمجمال","دربنديخان","حلبجة","سيد صادق","بنجوين","سرجنار","بكرجو","کۆنگل","پاوه","خورمال","سنندج"],
+  "دهوك": ["مالطا","زاخو","سميل","العمادية","عقرة","بردرش","زاويتة","سرسنك","نوسود","أمادية","بيرطار","الشيخان"],
+  "كركوك": ["التون كوبري","تازة خورماتو","الشورجة","الاسكان","الحسينية","الوسيطي","الجولاق","المصلى","الواحدة","الحويجة","داقوق","الدبس","رحيماوة","العروبة","آري","ربيع","كركوك القديمة","البيرة","منطقة الآثار"],
+  "الأنبار": ["الرمادي","الفلوجة","هيت","حديثة","القائم","عنه","عانة","الحبانية","الخالدية","الرطبة","راوة","الكرمة","الصقلاوية","البغدادي","سامراء الأنبار","كبيسة","ابو غريب الأنبار","النخيب"],
+  "بابل": ["سدة الهندية","الحلة","المحاويل","الهاشمية","المسيب","الكفل","الاسكندرية","المدحتية","القاسم","الشوملي","جبلة","كربالاء الحلة","الخيرانة"],
+  "كربلاء": ["حي العباس","باب طويريج","حي التعليمي","عين التمر","الحسينية","الحر","طويريج","كربلاء المركز","حي الفردوس","شط الحسينية"],
+  "النجف": ["الكوفة","حي النصر","حي الأمير","حي الجمهوري","حي السلام","حي الانصار","المشخاب","المناذرة","الحيدرية","الحنانة","الغري","النجف المركز","حي الجامعة النجف","ميثاق التمارة"],
+  "القادسية": ["الديوانية","عفك","الشامية","الحمزة","الشنافية","غماس","الدغارة","البدير","الصلاحية","الوفاء","حي الجهاد القادسية"],
+  "المثنى": ["السماوة","الرميثة","الخضر","السلمان","الوركاء","الدراجي","أم الخيل","السماوة المركز"],
+  "ذي قار": ["سوق الشيوخ","قلعة سكر","سيد دخيل","الناصرية","الرفاعي","الشطرة","الجبايش","الغراف","الفهود","البطحاء","الاصلاح","اريدو","ريدة","الزبير الثاني"],
+  "ميسان": ["المجر الكبير","علي الغربي","علي الشرقي","قلعة صالح","الميمونة","الكحلاء","المشرح","كميت","العمارة المركز","العزيز"],
+  "واسط": ["شيخ سعد","الكوت","النعمانية","الصويرة","العزيزية","الزبيدية","الموفقية","بدرة","جصان","حديثة الواسط"],
+  "ديالى": ["بني سعد","ابو صيدا","بعقوبة","المقدادية","خانقين","بلدروز","الخالص","جلولاء","السعدية","مندلي","بهرز","المنصورية","الوجيهية","كنعان","هبهب","خانقين الجديدة","الشرقاط الديالى"],
+  "صلاح الدين": ["طوز خورماتو","تكريت","سامراء","بيجي","الدجيل","بلد","الشرقاط","الضلوعية","الاسحاقي","يثرب","العلم","تكريت الجديدة","الموفقية الصلاح الدين"]
 };
 Object.values(AREAS_BY_GOVERNORATE).forEach(list=>list.sort((a,b)=>b.length-a.length));
 
@@ -465,6 +465,7 @@ let db = null, fbAuth = null, cloudListenersAttached = false;
 let currentParsed = null;
 let orders = [];
 let empStats = {};
+let discoveredAreas = {}; // {governorate: [{text, count, variants, normalized}]}
 let editingId = null;
 let lastDeleted = null;
 let toastTimer = null;
@@ -758,6 +759,16 @@ function parseMessage(raw){
 
     let provFound = govHit || areaGov;
 
+    // discover unknown areas: if there's leftover text that looks like a location
+    // (contains Arabic letters, not just numbers/price patterns) and a governorate is known,
+    // log it as a potentially new area
+    if(priorityGov && work && /[ء-ي]/.test(work)){
+      let leftover = work.trim().split(/\s+/)[0]; // take first word
+      if(leftover.length > 2 && !isKnownArea(leftover, priorityGov)){
+        discoverArea(leftover, priorityGov);
+      }
+    }
+
     // clean up leftover separators (e.g. "province - area - street" hyphenation)
     work = work.replace(/\s*-\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
 
@@ -923,6 +934,93 @@ function fallbackCopy(text, done){
   document.body.removeChild(ta);
 }
 
+// simple edit distance for spelling variant clustering (e.g. الحريه ≈ الحرية)
+function editDistance(a, b){
+  const m = a.length, n = b.length;
+  const dp = Array(m+1).fill(0).map(() => Array(n+1).fill(0));
+  for(let i=0; i<=m; i++) dp[i][0] = i;
+  for(let j=0; j<=n; j++) dp[0][j] = j;
+  for(let i=1; i<=m; i++){
+    for(let j=1; j<=n; j++){
+      if(a[i-1]===b[j-1]) dp[i][j] = dp[i-1][j-1];
+      else dp[i][j] = 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+    }
+  }
+  return dp[m][n];
+}
+
+function normalizeAreaName(text){
+  // strip common prefixes and clean up for normalization
+  let norm = text.replace(/^ال/, '').trim();
+  // replace alef variants with singular form
+  norm = norm.replace(/[أإآا]/g, 'ا').replace(/[يى]/g, 'ي').replace(/ة/g, 'ه');
+  return norm;
+}
+
+function isSpellingVariant(text1, text2, threshold=2){
+  const n1 = normalizeAreaName(text1);
+  const n2 = normalizeAreaName(text2);
+  return editDistance(n1, n2) <= threshold;
+}
+
+// log a discovered area: track the text, governorate context, and variants
+function discoverArea(text, governorate){
+  if(!text || !governorate) return;
+  const norm = normalizeAreaName(text);
+  if(!discoveredAreas[governorate]) discoveredAreas[governorate] = [];
+
+  let found = discoveredAreas[governorate].find(e => isSpellingVariant(e.text, text));
+  if(found){
+    found.count++;
+    if(!found.variants.includes(text)) found.variants.push(text);
+  } else {
+    discoveredAreas[governorate].push({text, normalized: norm, count: 1, variants: [text]});
+  }
+}
+
+// check if an area should auto-add: 2+ occurrences = confident
+function shouldAutoAddArea(entry){
+  return entry.count >= 2;
+}
+
+// auto-add all confident discovered areas to the official database
+async function autoAddConfidentAreas(){
+  let added = [];
+  for(const [gov, entries] of Object.entries(discoveredAreas)){
+    for(const entry of entries){
+      if(shouldAutoAddArea(entry) && !isKnownArea(entry.text, gov)){
+        const canonicalForm = entry.variants[0]; // use the first seen form
+        if(!AREAS_BY_GOVERNORATE[gov]) AREAS_BY_GOVERNORATE[gov] = [];
+        AREAS_BY_GOVERNORATE[gov].push(canonicalForm);
+        AREAS_BY_GOVERNORATE[gov].sort((a,b)=>b.length-a.length);
+        added.push({gov, area: canonicalForm});
+        entry.count = -1; // mark as already added
+      }
+    }
+  }
+  if(added.length){
+    if(CLOUD) await saveDiscoveredAreas();
+    else await saveDiscoveredAreasLocal();
+  }
+  return added;
+}
+
+function isKnownArea(text, governorate){
+  if(!AREAS_BY_GOVERNORATE[governorate]) return false;
+  return AREAS_BY_GOVERNORATE[governorate].some(a => isSpellingVariant(a, text, 1));
+}
+
+async function loadDiscoveredAreas(){
+  try{
+    const val = await store.get('boxy-discovered-areas');
+    if(val){ discoveredAreas = JSON.parse(val); }
+  }catch(e){ discoveredAreas = {}; }
+}
+
+async function saveDiscoveredAreasLocal(){
+  await store.set('boxy-discovered-areas', JSON.stringify(discoveredAreas));
+}
+
 function newLocalId(){
   return 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 }
@@ -961,6 +1059,30 @@ function attachCloudListeners(){
     empStats = snap.val() || {};
     EMPLOYEES.forEach(e=>{ if(!(e in empStats)) empStats[e]=0; });
   });
+  db.ref('discoveredAreas').on('value', snap=>{
+    discoveredAreas = snap.val() || {};
+    // merge into AREAS_BY_GOVERNORATE if confident (count >= 2)
+    for(const [gov, entries] of Object.entries(discoveredAreas)){
+      if(!Array.isArray(entries)) continue;
+      for(const entry of entries){
+        if(entry.count >= 2 && !isKnownArea(entry.text, gov)){
+          if(!AREAS_BY_GOVERNORATE[gov]) AREAS_BY_GOVERNORATE[gov] = [];
+          if(!AREAS_BY_GOVERNORATE[gov].includes(entry.text)){
+            AREAS_BY_GOVERNORATE[gov].push(entry.text);
+            AREAS_BY_GOVERNORATE[gov].sort((a,b)=>b.length-a.length);
+          }
+        }
+      }
+    }
+  });
+}
+
+async function saveDiscoveredAreas(){
+  if(CLOUD){
+    db.ref('discoveredAreas').set(discoveredAreas);
+  } else {
+    await saveDiscoveredAreasLocal();
+  }
 }
 
 function bumpStat(emp, delta){
@@ -1018,9 +1140,16 @@ function addToTable(){
   commitOrder(order);
 }
 
-function commitOrder(order){
+async function commitOrder(order){
   const emp = order.employee || EMPLOYEES[0];
   try{ localStorage.setItem('boxy-last-emp', emp); }catch(e){}
+
+  // auto-add confident discovered areas to the official list
+  const added = await autoAddConfidentAreas();
+  if(added.length){
+    const msg = added.map(a=>`${a.area} (${a.gov})`).join('، ');
+    showToast(`✓ تمت إضافة ${added.length} منطقة جديدة: ${msg}`, {duration: 3500});
+  }
 
   if(editingId !== null){
     const idx = orders.findIndex(o=>o._id===editingId);
@@ -1358,11 +1487,12 @@ document.getElementById('loginPass').addEventListener('keydown', e=>{
       if(snap.val() === true){ c.textContent = '● مزامنة مباشرة'; c.className = 'conn on'; }
       else { c.textContent = '○ غير متصل'; c.className = 'conn off'; }
     });
-    fbAuth.onAuthStateChanged(user=>{
+    fbAuth.onAuthStateChanged(async user=>{
       const gate = document.getElementById('loginGate');
       if(user){
         gate.classList.remove('show');
         document.getElementById('logoutBtn').style.display = 'inline-flex';
+        await loadDiscoveredAreas();
         attachCloudListeners();
         document.getElementById('rawMsg').focus();
       } else {
@@ -1374,6 +1504,7 @@ document.getElementById('loginPass').addEventListener('keydown', e=>{
   } else {
     await loadEmpStats();
     await loadOrders();
+    await loadDiscoveredAreas();
     document.getElementById('rawMsg').focus();
   }
 })();
