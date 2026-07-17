@@ -424,7 +424,7 @@ const PROVINCES = GOVERNORATES.map(g=>g.ar);
 // they hijack ordinary address text. Sorted longest-first at startup so compound names
 // (حي الجهاد، بغداد الجديدة) win over their shorter substrings.
 const AREAS_BY_GOVERNORATE = {
-  "بغداد": ["مدينة الصدر","بغداد الجديدة","حي الجامعة","حي الجهاد","سبع البور","الشعب الجديد","شارع فلسطين","حي القاهرة","حي تونس","باب المعظم","باب الشيخ","الباب الشرقي","الشيخ عمر","سلمان باك","ابو دشير","ابو غريب","حي اور","حي الغدير","حي البنوك","حي العامل","حي الاعلام","جسر ديالى","الزعفرانية","الرحمانية","الحسينية","البلديات","الصالحية","العطيفية","الكريعات","الصليخ","العلاوي","العبيدي","المأمون","الداوودي","البتاويين","الكمالية","الفضيلية","الرستمية","المحمودية","اليوسفية","اللطيفية","الطارمية","النهروان","الرضوانية","الشورجة","السيدية","الشعب","الكرادة","زيونة","المنصور","الجادرية","الدورة","البياع","الغزالية","الحرية","الشعلة","الاعظمية","الكاظمية","الرشيد","الوزيرية","الحارثية","اليرموك","الجهاد","العامرية","الصدرية","المدائن","الطالبية","الرصافة","الكرخ","المشتل","العدل","المعامل","التاجي","الفضل","الوشاش","الرشيدية","الحبيبية","الأمين","الدولعي","حي النعيرية","حي الصناعات","القنطرة","حي العلاء","قادسية الدفاع","حي السعيدية","الآثار","الكرادة الشرقية","حي النور","البتين","الحكيمية","حي الامام الأعظم","حي الرافدين","ابي غريب","الراشدية","الفحامة","ذات السلاسل"],
+  "بغداد": ["السعدون","مدينة الصدر","بغداد الجديدة","حي الجامعة","حي الجهاد","سبع البور","الشعب الجديد","شارع فلسطين","حي القاهرة","حي تونس","باب المعظم","باب الشيخ","الباب الشرقي","الشيخ عمر","سلمان باك","ابو دشير","ابو غريب","حي اور","حي الغدير","حي البنوك","حي العامل","حي الاعلام","جسر ديالى","الزعفرانية","الرحمانية","الحسينية","البلديات","الصالحية","العطيفية","الكريعات","الصليخ","العلاوي","العبيدي","المأمون","الداوودي","البتاويين","الكمالية","الفضيلية","الرستمية","المحمودية","اليوسفية","اللطيفية","الطارمية","النهروان","الرضوانية","الشورجة","السيدية","الشعب","الكرادة","زيونة","المنصور","الجادرية","الدورة","البياع","الغزالية","الحرية","الشعلة","الاعظمية","الكاظمية","الرشيد","الوزيرية","الحارثية","اليرموك","الجهاد","العامرية","الصدرية","المدائن","الطالبية","الرصافة","الكرخ","المشتل","العدل","المعامل","التاجي","الفضل","الوشاش","الرشيدية","الحبيبية","الأمين","الدولعي","حي النعيرية","حي الصناعات","القنطرة","حي العلاء","قادسية الدفاع","حي السعيدية","الآثار","الكرادة الشرقية","حي النور","البتين","الحكيمية","حي الامام الأعظم","حي الرافدين","ابي غريب","الراشدية","الفحامة","ذات السلاسل"],
   "البصرة": ["مدينة الامل السكنية","مدينة الامل","حي الجمهورية","حي الزهراء","حي الحسين","حي الاندلس","حي الموظفين","شط العرب","أبو الخصيب","مناوي باشا","خمسة ميل","ياسين خريبط","ام قصر","العشار","الأصمعي","الجزائر","المعقل","الطويسة","البراضعية","الخورة","الزبير","القبلة","الهارثة","الجبيلة","التنومة","القرنة","الفاو","سفوان","الدير","الجمعيات","الرباط","حي الاسكان","حي الشرقية","الميناء","المعهد","كليات البصرة","الإسكندرية","الفاحامة","أم الأصابع","الشيباني","العراقي","الأعيان","ابي الخصيب","البحار","السيبة","النشوة","الهوير","طلحة","عتبة"],
   "نينوى": ["الموصل القديمة","الموصل الجديدة","حمام العليل","وادي حجر","باب الطوب","النبي يونس","حي العربي","المجموعة الثقافية","حي السلام","حي الانتصار","الحمدانية","قره قوش","برطلة","تلكيف","الشيخان","ربيعة","زمار","الفيصلية","الزهور","النور","الكرامة","الشفاء","الدواسة","بعشيقة","تلعفر","سنجار","القيارة","حي الميدان","حي الندوة","حي المعلمين","حي النساء","الشورجة الموصل","حي الثورة","تل عفر","الموصل القرى","الحمام البيضاء","ئةتريش","البعاج","العياضية","القحطانية","القوش","القيروان","المحمداث","الموصل","بجيل","بردرش","دينارتة","عقرة","قسروك","كردسين","نمرود","وانة"],
   "أربيل": ["عنكاوة","بختياري","دارتو","بستان","برايتي","قاضي","شقلاوة","سوران","رواندز","كويسنجق","خبات","مخمور","ديانا","بحركة","تايراوة","باداوة","شورش","زانكو","بردسور","برزنجة","ديانة","سرسنك","وانة","كلاويز","اربيل","الحج عمران","الزيبار","الكوير","بارزان","بالك","برادوست","خليفان","خوشناو","ديبكة","ديرة حرير","راوندوز","سورش","صلاح الدين","طق طق","قوش تبه","مزوري بالا","ميركة سور"],
@@ -445,21 +445,27 @@ const AREAS_BY_GOVERNORATE = {
 };
 Object.values(AREAS_BY_GOVERNORATE).forEach(list=>list.sort((a,b)=>b.length-a.length));
 
-const SIZE_NOTE_PATTERN = /اكبر\s*شي|أكبر\s*شي|اصغر\s*شي|أصغر\s*شي|اكبر\s*مقاس|أكبر\s*مقاس|اصغر\s*مقاس|أصغر\s*مقاس|الأكبر|الاكبر|الأصغر|الاصغر|وزن|طول|قياس|مقاس|حجم|سم\b|سنتم|كيلو|كغم|كغ\b|متر\b|وسط\b|متوسط|ميديم|لارج|سمول|دبل\s*اكس|فري\s*سايز|\b(4XL|3XL|2XL|XXXL|XXL|XL|S|M|L)\b/i;
+// size-only vocabulary — the delivery instruction carries the size and nothing else, so
+// weight/length/measurement words (وزن، طول، سم، كيلو، متر …) are deliberately excluded here
+const SIZE_NOTE_PATTERN = /اكبر\s*شي|أكبر\s*شي|اصغر\s*شي|أصغر\s*شي|اكبر\s*مقاس|أكبر\s*مقاس|اصغر\s*مقاس|أصغر\s*مقاس|الأكبر|الاكبر|الأصغر|الاصغر|قياس|مقاس|حجم|وسط\b|متوسط|ميديم|لارج|سمول|دبل\s*اكس|فري\s*سايز|\b(4XL|3XL|2XL|XXXL|XXL|XL|S|M|L)\b/i;
 const SIZE_TOKEN = /\b(4XL|3XL|2XL|XXXL|XXL|XL|S|M|L)\b/i;
 const ADDR_WORDS = /شارع|محلة|زقاق|قرب|مجاور|بناية|دار\b|جانب|مقابل|نزلة|تقاطع|جسر|فرع|عمارة|خلف|وره|امام|أمام/;
+// address prepositions that must never be mistaken for an area — e.g. "أمام" (in front of)
+// collides with the short area name "الإمام" once alef/hamza spellings are folded together
+const AREA_PREPOSITION = /^(?:أمام|امام|قرب|مقابل|جنب|جانب|خلف|وراء|وره|مجاور|بجانب|محاذي)$/;
 const CONTACT_NOTE_PATTERN = /يفضل|الرجاء|يرجى|رجاء/i;
 // delivery-timing / scheduling notes — a leftover "التوصيل" (price context already
 // stripped when a price was found, so what remains is a real delivery note), an explicit
-// time window ("من 9 إلى 6"), a clock time ("الساعة 5"), or a part-of-day word. Captured
-// into the delivery instruction rather than discarded as noise.
+// time window ("من 9 إلى 6"), a clock time ("الساعة 5"), or a part-of-day word. Recognized
+// only so this text is consumed (not mistaken for an address); the delivery instruction
+// itself is size-only, so it is deliberately dropped rather than stored.
 const DELIVERY_NOTE_PATTERN = /التوصيل|التوقيت|الوقت|الساع[ةه]|من\s*\d{1,2}\s*(?:الى|إلى|ل|-|–|حتى)\s*\d{1,2}|صباح|مساء|ظهر|العصر|بعد\s*الظهر|ليل/i;
 const PHONE_LABELS = /الرقم|رقم الهاتف|رقم الموبايل|الموبايل|رقم|تلفون|هاتف/g;
 const PRICE_LABELS = /الحساب الكلي|المبلغ الكلي|السعر الكلي|المبلغ|السعر|مع التوصيل|شامل التوصيل|بدون توصيل|التوصيل/g;
 const ADDRESS_LABELS = /العنوان|عنوان|ساكن/g;
 const HEIGHT_LABELS = /طولي|الطول|طول|height|ht/gi;
 const WEIGHT_LABELS = /وزني|الوزن|وزن|weight|wt|كغم|كيلوغرام|كيلو|kg/gi;
-const GENERIC_ADDRESS_FILLERS = new Set(["حي","منطقة","محلة","الحي","المنطقة","المحلة"]);
+const GENERIC_ADDRESS_FILLERS = new Set(["حي","منطقة","محلة","الحي","المنطقة","المحلة","في","من","الى","إلى","ب"]);
 const FILLERS = new Set(["اي","ايه","يعني","امم","طيب","زين","اها","او"]);
 
 /* ============================================================
@@ -480,7 +486,6 @@ let db = null, fbAuth = null, cloudListenersAttached = false;
 let currentParsed = null;
 let orders = [];
 let empStats = {};
-let discoveredAreas = {}; // {governorate: [{text, count, variants, normalized}]}
 let editingId = null;
 let lastDeleted = null;
 let toastTimer = null;
@@ -567,6 +572,7 @@ function matchEnglishGovernorate(text){
 // between calls and would silently skip matches.
 function looksLikeAddressOrMeta(line){
   if(/طولي|الطول|طول|height|ht|وزني|الوزن|وزن|weight|wt|كغم|كيلوغرام|كيلو|kg/i.test(line)) return true;
+  if(/^ط\s*\d{2,3}$/.test(line.trim())) return true; // "ط 162" — طول (height) written as a "ط" abbreviation
   if(/(\d{1,3})\s*(الف|ألف)/.test(line)) return true;
   if(/الحساب الكلي|المبلغ الكلي|السعر الكلي|المبلغ|السعر|مع التوصيل|شامل التوصيل|بدون توصيل|التوصيل/.test(line)) return true;
   for(const gov of GOVERNORATES){
@@ -619,6 +625,17 @@ function parseMessage(raw){
     "employee": EMPLOYEES[0]
   };
 
+  if(!lines.length) return result;
+
+  // an order often opens with the employee's own name (they tag who took it), e.g. "يوسف".
+  // If the first line is exactly a known employee — Arabic form or English — record who it is
+  // and drop it, so it isn't swallowed into the product name.
+  const EMP_ALIASES = {"يوسف":"Yousif","يوسيف":"Yousif","حسن":"Hasan","حسين":"Hussein"};
+  {
+    let first = lines[0].trim();
+    let empMatch = EMP_ALIASES[first] || EMPLOYEES.find(e=>e.toLowerCase()===first.toLowerCase());
+    if(empMatch){ result["employee"] = empMatch; lines.shift(); }
+  }
   if(!lines.length) return result;
 
   let noteParts = [];
@@ -757,7 +774,11 @@ function parseMessage(raw){
     for(const gov of areaSearchOrder){
       for(const area of (AREAS_BY_GOVERNORATE[gov]||[])){
         let re = flexiblePattern(area);
-        if(re.test(work)){
+        let m = work.match(re);
+        if(m){
+          // skip a false hit where an address preposition (e.g. "أمام") collides with a short
+          // area name (e.g. "الإمام") — the preposition belongs in the address, not the area
+          if(AREA_PREPOSITION.test(m[0].trim())) continue;
           areaFound = area; areaGov = gov;
           work = work.replace(re,' ').trim();
           break areaSearch;
@@ -773,16 +794,6 @@ function parseMessage(raw){
     if(areaFound) result["area"] = areaFound;
 
     let provFound = govHit || areaGov;
-
-    // discover unknown areas: if there's leftover text that looks like a location
-    // (contains Arabic letters, not just numbers/price patterns) and a governorate is known,
-    // log it as a potentially new area
-    if(priorityGov && work && /[ء-ي]/.test(work)){
-      let leftover = work.trim().split(/\s+/)[0]; // take first word
-      if(leftover.length > 2 && !isKnownArea(leftover, priorityGov)){
-        discoverArea(leftover, priorityGov);
-      }
-    }
 
     // clean up leftover separators (e.g. "province - area - street" hyphenation)
     work = work.replace(/\s*-\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
@@ -815,7 +826,8 @@ function parseMessage(raw){
     });
   });
   if(weight!==null && height!==null){
-    noteParts.push("الوزن: "+weight+" - الطول: "+height);
+    // strip the weight/height numbers so they don't leak into the address, but do NOT add them
+    // to the delivery instruction — that field is size-only
     lineWorks[heightIdx].work = lineWorks[heightIdx].work.replace(heightStr,' ').replace(HEIGHT_LABELS,' ').trim();
     lineWorks[weightIdx].work = lineWorks[weightIdx].work.replace(weightStr,' ').replace(WEIGHT_LABELS,' ').trim();
   }
@@ -826,10 +838,10 @@ function parseMessage(raw){
   lineWorks.forEach(({work, provFound, areaFound})=>{
     if(SIZE_NOTE_PATTERN.test(work)){
       noteParts.push(work.trim());
-    } else if(CONTACT_NOTE_PATTERN.test(work)){
-      noteParts.push(work.trim());
-    } else if(DELIVERY_NOTE_PATTERN.test(work)){
-      noteParts.push(work.trim());
+    } else if(CONTACT_NOTE_PATTERN.test(work) || DELIVERY_NOTE_PATTERN.test(work)){
+      // contact preferences and delivery-timing notes are recognized but deliberately dropped —
+      // the delivery instruction is size-only. Consuming them here also stops them from falling
+      // through into the address field below.
     } else if(ADDR_WORDS.test(work) || provFound || areaFound){
       // leftover descriptive text -> address detail (unless it's just a bare connector
       // word like "حي" with nothing else left after its neighborhood was already matched)
@@ -951,93 +963,6 @@ function fallbackCopy(text, done){
   document.body.removeChild(ta);
 }
 
-// simple edit distance for spelling variant clustering (e.g. الحريه ≈ الحرية)
-function editDistance(a, b){
-  const m = a.length, n = b.length;
-  const dp = Array(m+1).fill(0).map(() => Array(n+1).fill(0));
-  for(let i=0; i<=m; i++) dp[i][0] = i;
-  for(let j=0; j<=n; j++) dp[0][j] = j;
-  for(let i=1; i<=m; i++){
-    for(let j=1; j<=n; j++){
-      if(a[i-1]===b[j-1]) dp[i][j] = dp[i-1][j-1];
-      else dp[i][j] = 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
-    }
-  }
-  return dp[m][n];
-}
-
-function normalizeAreaName(text){
-  // strip common prefixes and clean up for normalization
-  let norm = text.replace(/^ال/, '').trim();
-  // replace alef variants with singular form
-  norm = norm.replace(/[أإآا]/g, 'ا').replace(/[يى]/g, 'ي').replace(/ة/g, 'ه');
-  return norm;
-}
-
-function isSpellingVariant(text1, text2, threshold=2){
-  const n1 = normalizeAreaName(text1);
-  const n2 = normalizeAreaName(text2);
-  return editDistance(n1, n2) <= threshold;
-}
-
-// log a discovered area: track the text, governorate context, and variants
-function discoverArea(text, governorate){
-  if(!text || !governorate) return;
-  const norm = normalizeAreaName(text);
-  if(!discoveredAreas[governorate]) discoveredAreas[governorate] = [];
-
-  let found = discoveredAreas[governorate].find(e => isSpellingVariant(e.text, text));
-  if(found){
-    found.count++;
-    if(!found.variants.includes(text)) found.variants.push(text);
-  } else {
-    discoveredAreas[governorate].push({text, normalized: norm, count: 1, variants: [text]});
-  }
-}
-
-// check if an area should auto-add: 2+ occurrences = confident
-function shouldAutoAddArea(entry){
-  return entry.count >= 2;
-}
-
-// auto-add all confident discovered areas to the official database
-async function autoAddConfidentAreas(){
-  let added = [];
-  for(const [gov, entries] of Object.entries(discoveredAreas)){
-    for(const entry of entries){
-      if(shouldAutoAddArea(entry) && !isKnownArea(entry.text, gov)){
-        const canonicalForm = entry.variants[0]; // use the first seen form
-        if(!AREAS_BY_GOVERNORATE[gov]) AREAS_BY_GOVERNORATE[gov] = [];
-        AREAS_BY_GOVERNORATE[gov].push(canonicalForm);
-        AREAS_BY_GOVERNORATE[gov].sort((a,b)=>b.length-a.length);
-        added.push({gov, area: canonicalForm});
-        entry.count = -1; // mark as already added
-      }
-    }
-  }
-  if(added.length){
-    if(CLOUD) await saveDiscoveredAreas();
-    else await saveDiscoveredAreasLocal();
-  }
-  return added;
-}
-
-function isKnownArea(text, governorate){
-  if(!AREAS_BY_GOVERNORATE[governorate]) return false;
-  return AREAS_BY_GOVERNORATE[governorate].some(a => isSpellingVariant(a, text, 1));
-}
-
-async function loadDiscoveredAreas(){
-  try{
-    const val = await store.get('boxy-discovered-areas');
-    if(val){ discoveredAreas = JSON.parse(val); }
-  }catch(e){ discoveredAreas = {}; }
-}
-
-async function saveDiscoveredAreasLocal(){
-  await store.set('boxy-discovered-areas', JSON.stringify(discoveredAreas));
-}
-
 function newLocalId(){
   return 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 }
@@ -1076,30 +1001,6 @@ function attachCloudListeners(){
     empStats = snap.val() || {};
     EMPLOYEES.forEach(e=>{ if(!(e in empStats)) empStats[e]=0; });
   });
-  db.ref('discoveredAreas').on('value', snap=>{
-    discoveredAreas = snap.val() || {};
-    // merge into AREAS_BY_GOVERNORATE if confident (count >= 2)
-    for(const [gov, entries] of Object.entries(discoveredAreas)){
-      if(!Array.isArray(entries)) continue;
-      for(const entry of entries){
-        if(entry.count >= 2 && !isKnownArea(entry.text, gov)){
-          if(!AREAS_BY_GOVERNORATE[gov]) AREAS_BY_GOVERNORATE[gov] = [];
-          if(!AREAS_BY_GOVERNORATE[gov].includes(entry.text)){
-            AREAS_BY_GOVERNORATE[gov].push(entry.text);
-            AREAS_BY_GOVERNORATE[gov].sort((a,b)=>b.length-a.length);
-          }
-        }
-      }
-    }
-  });
-}
-
-async function saveDiscoveredAreas(){
-  if(CLOUD){
-    db.ref('discoveredAreas').set(discoveredAreas);
-  } else {
-    await saveDiscoveredAreasLocal();
-  }
 }
 
 function bumpStat(emp, delta){
@@ -1160,13 +1061,6 @@ function addToTable(){
 async function commitOrder(order){
   const emp = order.employee || EMPLOYEES[0];
   try{ localStorage.setItem('boxy-last-emp', emp); }catch(e){}
-
-  // auto-add confident discovered areas to the official list
-  const added = await autoAddConfidentAreas();
-  if(added.length){
-    const msg = added.map(a=>`${a.area} (${a.gov})`).join('، ');
-    showToast(`✓ تمت إضافة ${added.length} منطقة جديدة: ${msg}`, {duration: 3500});
-  }
 
   if(editingId !== null){
     const idx = orders.findIndex(o=>o._id===editingId);
@@ -1570,7 +1464,14 @@ document.getElementById('loginPass').addEventListener('keydown', e=>{
       if(user){
         gate.classList.remove('show');
         document.getElementById('logoutBtn').style.display = 'inline-flex';
-        await loadDiscoveredAreas();
+        // one-time cleanup: the old auto-learning feature was removed. Wipe any areas it
+        // previously discovered so they can no longer pollute province/area/address auto-fill.
+        try{
+          if(!localStorage.getItem('boxy-discovered-cleared')){
+            db.ref('discoveredAreas').remove();
+            localStorage.setItem('boxy-discovered-cleared','1');
+          }
+        }catch(e){}
         attachCloudListeners();
         document.getElementById('rawMsg').focus();
       } else {
@@ -1582,7 +1483,8 @@ document.getElementById('loginPass').addEventListener('keydown', e=>{
   } else {
     await loadEmpStats();
     await loadOrders();
-    await loadDiscoveredAreas();
+    // old auto-learning data is no longer used; clear it so it can't linger
+    try{ localStorage.removeItem('boxy-discovered-areas'); }catch(e){}
     document.getElementById('rawMsg').focus();
   }
 })();
