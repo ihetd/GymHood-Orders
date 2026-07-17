@@ -169,6 +169,19 @@
     border:1px solid #2c5c3c; background:rgba(46,204,113,.08);
     border-radius:10px; padding:1px 7px; margin-inline-start:6px; vertical-align:middle;
   }
+  .alias-list{display:flex; flex-wrap:wrap; gap:8px;}
+  .alias-chip{
+    display:inline-flex; align-items:center; gap:7px; font-size:12.5px;
+    background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.12);
+    border-radius:20px; padding:5px 6px 5px 12px;
+  }
+  .alias-chip b{color:var(--gold); font-weight:600;}
+  .alias-chip .arrow{color:var(--muted); font-size:11px;}
+  .alias-chip .x{
+    background:none; border:none; color:var(--muted); cursor:pointer;
+    font-size:13px; line-height:1; padding:2px 5px; border-radius:50%;
+  }
+  .alias-chip .x:hover{color:#e0793a; background:rgba(224,121,58,.12);}
   td.num{color:var(--muted); font-size:11px;}
   td.phone{direction:ltr; text-align:right; font-variant-numeric:tabular-nums; cursor:copy;}
   td.phone:hover{color:var(--gold);}
@@ -339,6 +352,12 @@
     </div>
   </div>
 
+  <div class="card" id="aliasCard" style="display:none;">
+    <h2>📚 الاختصارات المُتعلَّمة <span class="badge" id="aliasCount">0</span></h2>
+    <p class="sub" style="margin:0 0 12px;">تعلّمها النظام من تصحيحاتكم — كل اختصار يربط كتابة شائعة بمنطقة معروفة، فيتعرّف عليها تلقائياً لاحقاً. احذف أي اختصار خاطئ.</p>
+    <div id="aliasList" class="alias-list"></div>
+  </div>
+
   <div class="footer-bar">
     <span class="count" id="footerCount"><b>0</b> طلب</span>
     <div class="row" style="margin:0;">
@@ -484,6 +503,8 @@ const CLOUD = !/^PASTE/.test(FIREBASE_CONFIG.apiKey);
 let db = null, fbAuth = null, cloudListenersAttached = false;
 
 let currentParsed = null;
+let currentRaw = '';
+let areaAliases = {}; // learned spellings of KNOWN areas from corrections: { normToken: {area, province} }
 let orders = [];
 let empStats = {};
 let editingId = null;
@@ -854,6 +875,8 @@ function parseMessage(raw){
   result["delivery instruction"] = noteParts.join(" - ");
   result["address"] = addressParts.filter(Boolean).join(" - ");
 
+  applyAreaAliases(result, text); // recognize learned spellings of known areas the matcher missed
+
   return result;
 }
 
@@ -873,6 +896,7 @@ function handleParse(){
   const raw = document.getElementById('rawMsg').value.trim();
   if(!raw){ showToast("الصق رسالة أولاً"); return; }
   editingId = null;
+  currentRaw = raw;
   currentParsed = parseMessage(raw);
   // default the employee selector to the last one used on this device
   try{ const last = localStorage.getItem('boxy-last-emp'); if(last && EMPLOYEES.includes(last)) currentParsed.employee = last; }catch(e){}
@@ -944,6 +968,109 @@ function updateAreaList(provVal){
   document.getElementById('areaList').innerHTML = list.map(a=>`<option value="${esc(a)}">`).join('');
 }
 
+/* ---------- learned aliases ----------------------------------------------------------------
+   A safe, correction-driven memory: whenever an employee fixes the area to one that is ALREADY
+   in the trusted list, we learn the raw spelling they meant so the parser recognizes it next
+   time. It NEVER invents new areas (every alias points at a known one), only fills the area when
+   the base matcher found nothing, is shared live across employees, and is fully removable below. */
+function normAlias(text){
+  return String(text||'').replace(/[^ء-ي]/g,'') // Arabic letters only
+    .replace(/^ال/,'')
+    .replace(/[أإآا]/g,'ا').replace(/[يى]/g,'ي').replace(/ة/g,'ه');
+}
+function aliasDistance(a, b){ // Levenshtein, two-row
+  const m=a.length, n=b.length;
+  if(!m) return n; if(!n) return m;
+  let prev=Array.from({length:n+1},(_,j)=>j), cur=new Array(n+1);
+  for(let i=1;i<=m;i++){
+    cur[0]=i;
+    for(let j=1;j<=n;j++) cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    [prev,cur]=[cur,prev];
+  }
+  return prev[n];
+}
+// called on every add: if the human corrected the area to a known one the parser missed,
+// remember the closest raw token as its spelling
+function learnAreaAlias(rawText, parsed, finalOrder){
+  try{
+    const A=(finalOrder.area||'').trim(), P=(finalOrder.province||'').trim();
+    if(!A || !P || !rawText) return;
+    const list=AREAS_BY_GOVERNORATE[P]||[];
+    if(!list.includes(A)) return;                 // only learn spellings of KNOWN areas
+    if((parsed.area||'').trim()===A) return;       // parser already had it → nothing to learn
+    if(flexiblePattern(A).test(rawText)) return;   // base matcher already recognizes it in the text
+    const target=normAlias(A);
+    if(target.length<3) return;
+    let best=null, bestD=99, seen=new Set();
+    rawText.split(/\s+/).forEach(w=>{
+      const key=normAlias(w);
+      if(!key || key.length<3 || seen.has(key)) return; seen.add(key);
+      if(list.some(a=>flexiblePattern(a).test(w))) return;    // already a known area's spelling
+      const dd=aliasDistance(key, target);
+      if(dd<bestD){ bestD=dd; best=key; }
+    });
+    // close but not identical, and not already mapped elsewhere the same way
+    if(best && bestD>0 && bestD<=3 && best!==target && !(best in areaAliases)){
+      areaAliases[best]={area:A, province:P};
+      saveAreaAliases();
+      renderAliases();
+      showToast(`📚 تعلّمت اختصاراً: ${best} ← ${A}`, {duration:3200});
+    }
+  }catch(e){}
+}
+function applyAreaAliases(result, fullText){
+  if(result.area) return;                          // never override a confident base match
+  if(!areaAliases || !Object.keys(areaAliases).length) return;
+  const pick=str=>{
+    const toks=String(str||'').split(/\s+/);
+    for(const t of toks){
+      const key=normAlias(t), hit=key && areaAliases[key];
+      if(hit && (!result.province || result.province===hit.province)) return {key, hit};
+    }
+    return null;
+  };
+  const found = pick(result.address) || pick(fullText);
+  if(found){
+    result.area=found.hit.area;
+    if(!result.province) result.province=found.hit.province;
+    result.address=String(result.address||'').split(/\s+/).filter(w=>normAlias(w)!==found.key).join(' ')
+      .replace(/\s*-\s*/g,' ').replace(/\s{2,}/g,' ').replace(/^-+|-+$/g,'').trim();
+  }
+}
+async function loadAreaAliases(){
+  try{ const v=await store.get('boxy-area-aliases'); areaAliases = v ? (JSON.parse(v)||{}) : {}; }
+  catch(e){ areaAliases={}; }
+  renderAliases();
+}
+function saveAreaAliases(){
+  try{
+    if(CLOUD) db.ref('areaAliases').set(areaAliases);
+    else store.set('boxy-area-aliases', JSON.stringify(areaAliases));
+  }catch(e){}
+}
+function removeAlias(key){
+  if(!(key in areaAliases)) return;
+  delete areaAliases[key];
+  saveAreaAliases();
+  renderAliases();
+  showToast('تم حذف الاختصار');
+}
+function renderAliases(){
+  const card=document.getElementById('aliasCard'), listEl=document.getElementById('aliasList');
+  if(!card || !listEl) return;
+  const keys=Object.keys(areaAliases||{});
+  document.getElementById('aliasCount').textContent=keys.length;
+  if(!keys.length){ card.style.display='none'; listEl.innerHTML=''; return; }
+  card.style.display='block';
+  listEl.innerHTML=keys.map(k=>{
+    const a=areaAliases[k]||{};
+    return `<span class="alias-chip">${esc(k)} <span class="arrow">←</span> <b>${esc(a.area)}</b> <span class="arrow">(${esc(a.province)})</span> <button class="x" data-alias="${esc(k)}" title="حذف">✕</button></span>`;
+  }).join('');
+  listEl.querySelectorAll('button.x').forEach(btn=>{
+    btn.addEventListener('click', ()=>removeAlias(btn.getAttribute('data-alias')));
+  });
+}
+
 function copyPhone(num){
   if(!num) return;
   const done = ()=>showToast("تم نسخ الرقم ✓");
@@ -1000,6 +1127,10 @@ function attachCloudListeners(){
   db.ref('empStats').on('value', snap=>{
     empStats = snap.val() || {};
     EMPLOYEES.forEach(e=>{ if(!(e in empStats)) empStats[e]=0; });
+  });
+  db.ref('areaAliases').on('value', snap=>{
+    areaAliases = snap.val() || {};
+    renderAliases();
   });
 }
 
@@ -1080,6 +1211,8 @@ async function commitOrder(order){
     editingId = null;
     showToast("تم حفظ التعديل ✓");
   } else {
+    // the human just confirmed this order — learn any area correction they made while reviewing
+    learnAreaAlias(currentRaw, currentParsed||{}, order);
     bumpStat(emp, 1);
     if(CLOUD){
       db.ref('orders').push(stripId(order));
@@ -1483,6 +1616,7 @@ document.getElementById('loginPass').addEventListener('keydown', e=>{
   } else {
     await loadEmpStats();
     await loadOrders();
+    await loadAreaAliases();
     // old auto-learning data is no longer used; clear it so it can't linger
     try{ localStorage.removeItem('boxy-discovered-areas'); }catch(e){}
     document.getElementById('rawMsg').focus();
