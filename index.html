@@ -294,7 +294,7 @@
     <h2>1. الصق الرسالة <span class="badge">Paste</span></h2>
     <textarea id="rawMsg" placeholder="اكتب رسالة الطلب هنا"></textarea>
     <div class="row">
-      <button class="btn-primary" onclick="handleParse()">تحليل الرسالة</button>
+      <button class="btn-primary" id="parseBtn" onclick="handleParse()">تحليل الرسالة</button>
       <button class="btn-ghost" onclick="document.getElementById('rawMsg').value=''; document.getElementById('rawMsg').focus();">مسح</button>
       <span class="kbd-hint">Ctrl+Enter للتحليل السريع</span>
       <span class="settings-toggle" style="margin-inline-start:auto;" onclick="toggleSettings()">⚙ الإعدادات الافتراضية</span>
@@ -322,11 +322,34 @@
           <select id="defIdCheck"><option value="FALSE" selected>FALSE</option><option value="TRUE">TRUE</option></select>
         </div>
       </div>
+      <div id="aiSettings" style="margin-top:14px; border-top:1px dashed var(--line); padding-top:14px;">
+        <h3 style="margin:0 0 4px; font-size:15px;">✨ تحليل بالذكاء الاصطناعي <span class="badge">اختياري</span></h3>
+        <p class="sub" style="margin:0 0 12px;">الصق مفتاح OpenRouter مرة واحدة — يُحفظ في قاعدة البيانات المشتركة ويُزامَن تلقائياً لكل الموظفين. عند تفعيله يُرسَل نص الطلب (الاسم، الهاتف، العنوان) إلى OpenRouter لتحليل أدق. يُنصح بضبط حدّ رصيد على المفتاح. اتركه فارغاً لاستخدام القواعد فقط.</p>
+        <div class="field-grid">
+          <div class="field" style="grid-column:1/-1;"><label>مفتاح OpenRouter (API key)</label>
+            <input type="password" id="orKey" placeholder="sk-or-v1-…" autocomplete="off">
+          </div>
+          <div class="field"><label>النموذج (model)</label>
+            <select id="orModel">
+              <option value="anthropic/claude-sonnet-5" selected>Claude Sonnet 5 (الأدق)</option>
+              <option value="anthropic/claude-haiku-4-5">Claude Haiku 4.5 (أرخص)</option>
+              <option value="google/gemini-2.0-flash-001">Gemini 2.0 Flash (الأرخص)</option>
+            </select>
+          </div>
+          <div class="field"><label>تفعيل</label>
+            <select id="orEnabled"><option value="0" selected>مُعطّل — القواعد فقط</option><option value="1">مُفعّل — استخدم الذكاء الاصطناعي</option></select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn-primary" onclick="saveAiConfig()">💾 حفظ إعدادات الذكاء</button>
+          <button class="btn-ghost" id="orTestBtn" onclick="testAiKey()">اختبار المفتاح</button>
+        </div>
+      </div>
     </div>
   </div>
 
   <div class="card" id="reviewCard" style="display:none;">
-    <h2>2. تحقق وعدّل <span class="badge">Review</span></h2>
+    <h2>2. تحقق وعدّل <span class="badge">Review</span> <span class="badge" id="sourceBadge" style="display:none;"></span></h2>
     <div id="editHint" class="edit-hint"></div>
     <div id="warnHint" class="hint" style="display:none;">⚠ الحقول الملوّنة تحتاج مراجعة يدوية</div>
     <div class="field-grid" id="reviewFields"></div>
@@ -517,7 +540,12 @@ let db = null, fbAuth = null, cloudListenersAttached = false;
 
 let currentParsed = null;
 let currentRaw = '';
+let lastParseSource = 'rules'; // 'ai' | 'rules' — drives the review-card source badge
 let areaAliases = {}; // learned spellings of KNOWN areas from corrections: { normToken: {area, province} }
+// optional AI parsing (OpenRouter). One shared key pasted once by the owner; in cloud mode it
+// syncs to every device via db.ref('aiConfig') exactly like areaAliases does. Empty key / disabled
+// => the app behaves byte-for-byte like the regex-only flow.
+let aiConfig = { key:'', model:'anthropic/claude-sonnet-5', enabled:false };
 let orders = [];
 let empStats = {};
 let editingId = null;
@@ -940,12 +968,40 @@ const VISIBLE_FIELDS = [
   {key:"package size", label:"package size"}
 ];
 
-function handleParse(){
+async function handleParse(){
   const raw = document.getElementById('rawMsg').value.trim();
   if(!raw){ showToast("الصق رسالة أولاً"); return; }
   editingId = null;
   currentRaw = raw;
-  currentParsed = parseMessage(raw);
+
+  const useAI = aiConfig.enabled && aiConfig.key;
+  const btn = document.getElementById('parseBtn');
+  let prevBtn = '';
+  if(useAI && btn){ prevBtn = btn.textContent; btn.disabled = true; btn.textContent = '✨ يحلّل بالذكاء…'; }
+
+  if(useAI){
+    let ai = null;
+    try{ ai = await parseWithAI(raw); }catch(e){ ai = null; }
+    if(ai){
+      // blank-fill from the regex parser so AI never drops a field the rules would have caught
+      const rules = parseMessage(raw);
+      Object.keys(rules).forEach(k=>{
+        if((ai[k]===undefined || ai[k]==='' || ai[k]===null) && rules[k]!=='' && rules[k]!=null) ai[k]=rules[k];
+      });
+      currentParsed = ai;
+      lastParseSource = 'ai';
+    } else {
+      currentParsed = parseMessage(raw);
+      lastParseSource = 'rules';
+      showToast('تعذّر الذكاء الاصطناعي — تم استخدام القواعد');
+    }
+  } else {
+    currentParsed = parseMessage(raw);
+    lastParseSource = 'rules';
+  }
+
+  if(btn){ btn.disabled = false; if(prevBtn) btn.textContent = prevBtn; }
+
   // default the employee selector to the last one used on this device
   try{ const last = localStorage.getItem('boxy-last-emp'); if(last && EMPLOYEES.includes(last)) currentParsed.employee = last; }catch(e){}
   renderReview(currentParsed);
@@ -955,6 +1011,14 @@ function renderReview(data){
   const grid = document.getElementById('reviewFields');
   grid.innerHTML = '';
   let anyWarn = false;
+
+  const srcBadge = document.getElementById('sourceBadge');
+  if(srcBadge){
+    // only meaningful for a fresh parse; hide it when editing an existing order
+    if(editingId !== null){ srcBadge.style.display='none'; }
+    else if(lastParseSource==='ai'){ srcBadge.style.display=''; srcBadge.textContent='✨ AI'; }
+    else{ srcBadge.style.display=''; srcBadge.textContent='قواعد'; }
+  }
 
   // client name: always fixed "A", never a warning
   const nameField = document.createElement('div');
@@ -1096,6 +1160,166 @@ function saveAreaAliases(){
     else store.set('boxy-area-aliases', JSON.stringify(areaAliases));
   }catch(e){}
 }
+
+/* ---------- optional AI parsing config (OpenRouter) ----------
+   Stored/synced the same way as areaAliases: db.ref('aiConfig') in cloud mode (so a key
+   pasted on one device reaches all three), localStorage otherwise. ---------- */
+function applyAiConfigToInputs(){
+  const k=document.getElementById('orKey'), m=document.getElementById('orModel'), e=document.getElementById('orEnabled');
+  if(k) k.value = aiConfig.key || '';
+  if(m && aiConfig.model) m.value = aiConfig.model;
+  if(e) e.value = aiConfig.enabled ? '1' : '0';
+}
+async function loadAiConfig(){
+  // cloud mode reads via the db.ref('aiConfig') listener in attachCloudListeners(); this
+  // handles local mode (and the pre-listener first paint).
+  try{
+    const v = await store.get('boxy-ai-config');
+    if(v){ const c=JSON.parse(v)||{}; aiConfig = Object.assign({key:'',model:'anthropic/claude-sonnet-5',enabled:false}, c); }
+  }catch(e){}
+  applyAiConfigToInputs();
+}
+function saveAiConfig(){
+  const k=document.getElementById('orKey'), m=document.getElementById('orModel'), e=document.getElementById('orEnabled');
+  aiConfig = {
+    key: (k?k.value:'').trim(),
+    model: (m && m.value) ? m.value : 'anthropic/claude-sonnet-5',
+    enabled: !!(e && e.value==='1')
+  };
+  try{
+    if(CLOUD) db.ref('aiConfig').set(aiConfig);
+    else store.set('boxy-ai-config', JSON.stringify(aiConfig));
+  }catch(err){}
+  if(aiConfig.enabled && !aiConfig.key){
+    showToast('⚠ فعّلت الذكاء بدون مفتاح — سيُستخدم القواعد حتى تضيف مفتاحاً');
+  } else {
+    showToast(CLOUD ? 'تم الحفظ ويُزامَن لكل الأجهزة' : 'تم الحفظ على هذا الجهاز');
+  }
+}
+async function testAiKey(){
+  const btn=document.getElementById('orTestBtn');
+  const key=(document.getElementById('orKey')?.value||'').trim();
+  const model=document.getElementById('orModel')?.value||'anthropic/claude-sonnet-5';
+  if(!key){ showToast('الصق المفتاح أولاً'); return; }
+  const prev=btn?btn.textContent:''; if(btn){ btn.disabled=true; btn.textContent='جارٍ الاختبار…'; }
+  try{
+    const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(), 20000);
+    const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},
+      body:JSON.stringify({model, max_tokens:1, messages:[{role:'user',content:'hi'}]}),
+      signal:ctrl.signal
+    });
+    clearTimeout(t);
+    if(res.ok) showToast('✓ المفتاح يعمل');
+    else if(res.status===401) showToast('✗ المفتاح غير صالح (401)');
+    else if(res.status===402) showToast('✗ لا يوجد رصيد كافٍ (402)');
+    else showToast('✗ فشل الاختبار ('+res.status+')');
+  }catch(err){
+    showToast('✗ تعذّر الاتصال بـ OpenRouter');
+  }finally{
+    if(btn){ btn.disabled=false; btn.textContent=prev; }
+  }
+}
+
+// strip ``` fences / surrounding prose and parse the first {...} object a model returns
+function extractJson(txt){
+  if(!txt) return null;
+  let s=String(txt).replace(/```json/gi,'```').replace(/```/g,'').trim();
+  const a=s.indexOf('{'), b=s.lastIndexOf('}');
+  if(a<0 || b<=a) return null;
+  try{ return JSON.parse(s.slice(a,b+1)); }catch(e){ return null; }
+}
+
+// coerce whatever phone shape the model returns into the regex path's "964" + 10 digits form
+function normalizePhoneField(v){
+  if(!v) return '';
+  let digits=normalizeDigits(String(v)).replace(/\D/g,'');
+  digits=digits.replace(/^(00)?964/,'').replace(/^0/,'');
+  return /^7\d{9}$/.test(digits) ? '964'+digits : '';
+}
+
+async function parseWithAI(raw){
+  if(!aiConfig.key) return null;
+  const d=getDefaults();
+  // give the model the canonical Boxy province + area names so it returns exact spellings
+  const provinceList = PROVINCES.join('، ');
+  const sys = [
+    'أنت محلّل طلبات لشركة توصيل عراقية (Boxy). حوّل رسالة الطلب إلى JSON فقط، بدون أي شرح.',
+    'أعد كائن JSON واحد بهذه المفاتيح بالضبط:',
+    '"client name","primary phone number","secondary phone number","province","area","address","delivery instruction","product name","price","package size","employee".',
+    'قواعد:',
+    '- "client name" دائماً "A".',
+    '- الهواتف عراقية تبدأ بـ07 وطولها 11 رقماً؛ أعدها أرقاماً فقط بصيغة 07XXXXXXXXX. إن وُجد رقمان ضع الثاني في secondary.',
+    '- "province" يجب أن يكون واحداً من هذه المحافظات الرسمية حصراً: '+provinceList+'. طابق الاسم الشائع إلى الرسمي (مثال: بابل→بابل الحلة، نينوى→موصل، القادسية→الديوانية).',
+    '- "area" اسم المنطقة/الحي كما ورد؛ استخدم التهجئة الرسمية إن عرفتها.',
+    '- "address" أقرب النقاط الدالة والشارع؛ الكلمات مثل أمام/قرب/مقابل/خلف تبقى داخل العنوان.',
+    '- "delivery instruction" ملاحظات التوصيل ومقاسات المنتج فقط (مثل: طول/وزن/قياس، أو S/M/L/XL، أو توقيت التوصيل). لا تضع المقاسات في حقول أخرى.',
+    '- "product name" اسم المنتج فقط بدون أرقام وبدون اسم الموظف. إن بدأت الرسالة باسم موظف (يوسف/حسن/حسين) فضعه في "employee" وأزله من المنتج.',
+    '- "employee" واحد من: Yousif, Hasan, Hussein. إن لم يُذكر اتركه فارغاً.',
+    '- "price" رقم السعر فقط (قد يُذكر "مع/بدون التوصيل" — تجاهل الكلمات وأبقِ الرقم).',
+    '- "package size" اتركه "'+d.packageSize+'" إن لم يُذكر خلاف ذلك.',
+    'اترك أي حقل غير معروف كنص فارغ "". لا تخترع بيانات.'
+  ].join('\n');
+
+  let content;
+  try{
+    const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(), 20000);
+    const res=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+aiConfig.key,'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:aiConfig.model, temperature:0, response_format:{type:'json_object'},
+        messages:[{role:'system',content:sys},{role:'user',content:raw}]
+      }),
+      signal:ctrl.signal
+    });
+    clearTimeout(t);
+    if(!res.ok) return null;
+    const data=await res.json();
+    content=data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  }catch(e){ return null; }
+
+  const ai=extractJson(content);
+  if(!ai || typeof ai!=='object') return null;
+
+  // start from the full 20-key template (+ defaults) so downstream code sees the same shape
+  // parseMessage produces, then overlay the AI-provided fields.
+  let result={
+    "client name":"A","primary phone number":"","secondary phone number":"","province":"","area":"",
+    "address":"","delivery instruction":"","merchant order id":"","product name":"","price":"",
+    "package size":d.packageSize,"is fragile":d.fragile,"temperature control":d.temp,
+    "payment on delivery":d.cod,"shipment fee by customer":"False","type":d.type,
+    "fee_customer_payable":"","id_check":d.idCheck,"qlue_link_verification":"","employee":EMPLOYEES[0]
+  };
+  const copy=k=>{ if(ai[k]!=null && String(ai[k]).trim()!=='') result[k]=String(ai[k]).trim(); };
+  ["province","area","address","delivery instruction","product name","package size"].forEach(copy);
+  result["primary phone number"]=normalizePhoneField(ai["primary phone number"]);
+  result["secondary phone number"]=normalizePhoneField(ai["secondary phone number"]);
+  if(result["secondary phone number"] && result["secondary phone number"]===result["primary phone number"]) result["secondary phone number"]='';
+  if(ai.price!=null){ const p=normalizeDigits(String(ai.price)).replace(/[^\d]/g,''); if(p) result.price=p; }
+  if(ai.employee && EMPLOYEES.includes(ai.employee)) result.employee=ai.employee;
+  // canonicalize province/area against the official list, and let learned aliases fill a blank area
+  normalizeLocation(result);
+  applyAreaAliases(result, normalizeDigits(raw));
+  return result;
+}
+
+// map a possibly-informal province/area onto the official Boxy spellings
+function normalizeLocation(result){
+  if(result.province){
+    const g=GOVERNORATES.find(x=>x.ar===result.province)
+      || GOVERNORATES.find(x=>(x.altAr||[]).includes(result.province))
+      || GOVERNORATES.find(x=>x.ar.replace(/\s+/g,'')===String(result.province).replace(/\s+/g,''));
+    if(g) result.province=g.ar;
+  }
+  if(result.province && result.area && AREA_RE[result.province]){
+    const norm=s=>normAlias(s);
+    const target=norm(result.area);
+    const hit=AREA_RE[result.province].find(o=>norm(o.a)===target);
+    if(hit) result.area=hit.a;
+  }
+}
 function removeAlias(key){
   if(!(key in areaAliases)) return;
   delete areaAliases[key];
@@ -1179,6 +1403,11 @@ function attachCloudListeners(){
   db.ref('areaAliases').on('value', snap=>{
     areaAliases = snap.val() || {};
     renderAliases();
+  });
+  db.ref('aiConfig').on('value', snap=>{
+    const c = snap.val();
+    if(c) aiConfig = Object.assign({key:'',model:'anthropic/claude-sonnet-5',enabled:false}, c);
+    applyAiConfigToInputs();
   });
 }
 
@@ -1665,6 +1894,7 @@ document.getElementById('loginPass').addEventListener('keydown', e=>{
     await loadEmpStats();
     await loadOrders();
     await loadAreaAliases();
+    await loadAiConfig();
     // old auto-learning data is no longer used; clear it so it can't linger
     try{ localStorage.removeItem('boxy-discovered-areas'); }catch(e){}
     document.getElementById('rawMsg').focus();
