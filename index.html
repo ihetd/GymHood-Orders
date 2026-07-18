@@ -515,6 +515,9 @@ const CONTACT_NOTE_PATTERN = /يفضل|الرجاء|يرجى|رجاء/i;
 // they only match as standalone words — otherwise "ليل" would match inside a name like "خليل"
 // and wrongly drop the whole address line
 const DELIVERY_NOTE_PATTERN = /التوصيل|التوقيت|الوقت|الساع[ةه]|من\s*\d{1,2}\s*(?:الى|إلى|ل|-|–|حتى)\s*\d{1,2}|بعد\s*الظهر|(?<![ء-ي])(?:صباح|مساء|الظهر|ظهر|العصر|ليل)(?![ء-ي])/i;
+// an exchange/replacement order — Boxy "type" must be EXCHANGE not DEFAULT. Only unambiguous
+// stems (avoid بدل alone, which appears inside products like بدلة "suit").
+const EXCHANGE_PATTERN = /استبدال|إستبدال|الاستبدال|تبديل|مبادلة|مبدل|exchange|replace/i;
 const PHONE_LABELS = /الرقم|رقم الهاتف|رقم الموبايل|الموبايل|رقم|تلفون|هاتف/g;
 const PRICE_LABELS = /الحساب الكلي|المبلغ الكلي|السعر الكلي|المبلغ|السعر|مع التوصيل|شامل التوصيل|بدون توصيل|توصيل مجاني|(?:ال)?توصيل|مجاني/g;
 const ADDRESS_LABELS = /العنوان|عنوان|ساكن/g;
@@ -693,6 +696,9 @@ function parseMessage(raw){
     "qlue_link_verification":"",
     "employee": EMPLOYEES[0]
   };
+
+  // "استبدال" (or a variant) anywhere in the message => this is an exchange order
+  if(EXCHANGE_PATTERN.test(text)) result["type"] = "EXCHANGE";
 
   if(!lines.length) return result;
 
@@ -1050,6 +1056,15 @@ function renderReview(data){
   empField.innerHTML = `<label>الموظف (internal)</label><select data-key="employee">${options}</select>`;
   grid.appendChild(empField);
 
+  // order type — auto-set to EXCHANGE when the message mentions استبدال; editable, and
+  // highlighted when it isn't the plain DEFAULT so staff notice an exchange/return
+  const typeField = document.createElement('div');
+  typeField.className = 'field';
+  const curType = data["type"] || 'DEFAULT';
+  const typeOpts = ["DEFAULT","EXCHANGE","RETURN"].map(t=>`<option value="${t}" ${t===curType?'selected':''}>${t}</option>`).join('');
+  typeField.innerHTML = `<label>نوع الطلب (type)</label><select data-key="type" class="${curType!=='DEFAULT'?'warn':''}">${typeOpts}</select>`;
+  grid.appendChild(typeField);
+
   const editHint = document.getElementById('editHint');
   const addBtn = document.getElementById('addBtn');
   if(editingId !== null){
@@ -1302,6 +1317,8 @@ async function parseWithAI(raw){
   // canonicalize province/area against the official list, and let learned aliases fill a blank area
   normalizeLocation(result);
   applyAreaAliases(result, normalizeDigits(raw));
+  // "استبدال" => exchange order (deterministic, not left to the model)
+  if(EXCHANGE_PATTERN.test(normalizeDigits(raw))) result["type"] = "EXCHANGE";
   return result;
 }
 
