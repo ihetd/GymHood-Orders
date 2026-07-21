@@ -304,7 +304,7 @@
     <div id="settingsPanel" style="display:none; margin-top:12px; border-top:1px solid var(--line); padding-top:12px;">
       <div class="field-grid">
         <div class="field"><label>مقاس الطرد (package size)</label>
-          <select id="defPackageSize"><option selected>S</option><option>M</option><option>L</option><option>XL</option></select>
+          <input value="S — ثابت دائماً (لا يتغيّر)" disabled title="مقاس الطرد مثبّت على S ولا يمكن تغييره">
         </div>
         <div class="field"><label>قابل للكسر؟</label>
           <select id="defFragile"><option value="FALSE" selected>FALSE</option><option value="TRUE">TRUE</option></select>
@@ -659,7 +659,7 @@ function looksLikeAddressOrMeta(line){
 
 function getDefaults(){
   return {
-    packageSize: document.getElementById('defPackageSize')?.value || "S",
+    packageSize: "S", // locked: package size is always S, never from a setting or analysis
     fragile: document.getElementById('defFragile')?.value || "FALSE",
     temp: document.getElementById('defTemp')?.value || "FALSE",
     cod: document.getElementById('defCOD')?.value || "TRUE",
@@ -685,7 +685,7 @@ function parseMessage(raw){
     "merchant order id":"",
     "product name":"",
     "price":"",
-    "package size": d.packageSize,
+    "package size": "S", // always S (locked)
     "is fragile": d.fragile,
     "temperature control": d.temp,
     "payment on delivery": d.cod,
@@ -970,8 +970,8 @@ const VISIBLE_FIELDS = [
   {key:"address", label:"address"},
   {key:"delivery instruction", label:"delivery instruction"},
   {key:"product name", label:"product name"},
-  {key:"price", label:"price"},
-  {key:"package size", label:"package size"}
+  {key:"price", label:"price"}
+  // package size is intentionally omitted — it is locked to "S" and shown as a disabled field
 ];
 
 async function handleParse(){
@@ -1031,6 +1031,12 @@ function renderReview(data){
   nameField.className = 'field';
   nameField.innerHTML = `<label>client name</label><input data-key="client name" value="A" disabled>`;
   grid.appendChild(nameField);
+
+  // package size: locked to "S" — shown disabled so staff see it but cannot change it
+  const sizeField = document.createElement('div');
+  sizeField.className = 'field';
+  sizeField.innerHTML = `<label>package size</label><input data-key="package size" value="S" disabled title="مثبّت على S">`;
+  grid.appendChild(sizeField);
 
   VISIBLE_FIELDS.forEach(({key})=>{
     const val = data[key] !== undefined ? data[key] : '';
@@ -1262,7 +1268,7 @@ async function parseWithAI(raw){
   const sys = [
     'أنت محلّل طلبات لشركة توصيل عراقية (Boxy). حوّل رسالة الطلب إلى JSON فقط، بدون أي شرح.',
     'أعد كائن JSON واحد بهذه المفاتيح بالضبط:',
-    '"client name","primary phone number","secondary phone number","province","area","address","delivery instruction","product name","price","package size","employee".',
+    '"client name","primary phone number","secondary phone number","province","area","address","delivery instruction","product name","price","employee".',
     'قواعد:',
     '- "client name" دائماً "A".',
     '- الهواتف عراقية تبدأ بـ07 وطولها 11 رقماً؛ أعدها أرقاماً فقط بصيغة 07XXXXXXXXX. إن وُجد رقمان ضع الثاني في secondary.',
@@ -1273,7 +1279,7 @@ async function parseWithAI(raw){
     '- "product name" اسم المنتج فقط بدون أرقام وبدون اسم الموظف. إن بدأت الرسالة باسم موظف (يوسف/حسن/حسين) فضعه في "employee" وأزله من المنتج.',
     '- "employee" واحد من: Yousif, Hasan, Hussein. إن لم يُذكر اتركه فارغاً.',
     '- "price" رقم السعر فقط (قد يُذكر "مع/بدون التوصيل" — تجاهل الكلمات وأبقِ الرقم).',
-    '- "package size" اتركه "'+d.packageSize+'" إن لم يُذكر خلاف ذلك.',
+    'لا تُرجِع مقاس الطرد (package size) إطلاقاً — النظام يثبّته على S.',
     'اترك أي حقل غير معروف كنص فارغ "". لا تخترع بيانات.'
   ].join('\n');
 
@@ -1303,12 +1309,12 @@ async function parseWithAI(raw){
   let result={
     "client name":"A","primary phone number":"","secondary phone number":"","province":"","area":"",
     "address":"","delivery instruction":"","merchant order id":"","product name":"","price":"",
-    "package size":d.packageSize,"is fragile":d.fragile,"temperature control":d.temp,
+    "package size":"S","is fragile":d.fragile,"temperature control":d.temp,
     "payment on delivery":d.cod,"shipment fee by customer":"False","type":d.type,
     "fee_customer_payable":"","id_check":d.idCheck,"qlue_link_verification":"","employee":EMPLOYEES[0]
   };
   const copy=k=>{ if(ai[k]!=null && String(ai[k]).trim()!=='') result[k]=String(ai[k]).trim(); };
-  ["province","area","address","delivery instruction","product name","package size"].forEach(copy);
+  ["province","area","address","delivery instruction","product name"].forEach(copy);
   result["primary phone number"]=normalizePhoneField(ai["primary phone number"]);
   result["secondary phone number"]=normalizePhoneField(ai["secondary phone number"]);
   if(result["secondary phone number"] && result["secondary phone number"]===result["primary phone number"]) result["secondary phone number"]='';
@@ -1464,6 +1470,7 @@ function collectReviewOrder(){
   order["temperature control"] = order["temperature control"] || d.temp;
   order["payment on delivery"] = order["payment on delivery"] || d.cod;
   order["shipment fee by customer"] = "False"; // always locked to False per request
+  order["package size"] = "S"; // always locked to S — never from analysis, edit, or settings
   order["type"] = order["type"] || d.type;
   order["fee_customer_payable"] = "";
   order["id_check"] = order["id_check"] || d.idCheck;
