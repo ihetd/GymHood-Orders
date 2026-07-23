@@ -544,6 +544,7 @@ let db = null, fbAuth = null, cloudListenersAttached = false;
 let currentParsed = null;
 let currentRaw = '';
 let lastParseSource = 'rules'; // 'ai' | 'rules' — drives the review-card source badge
+let parseSeq = 0; // bumped on every parse/edit; lets an async AI parse detect it was superseded
 let areaAliases = {}; // learned spellings of KNOWN areas from corrections: { normToken: {area, province} }
 // optional AI parsing (OpenRouter). One shared key pasted once by the owner; in cloud mode it
 // syncs to every device via db.ref('aiConfig') exactly like areaAliases does. Empty key / disabled
@@ -763,9 +764,10 @@ function parseMessage(raw){
 
   let restLines = lines.slice(consumed);
   let addressParts = [];
+  let priceCands = []; // every price-like number across all lines; the winner is chosen once, below
 
   // pass 1: strip phone / price / province / area from each line, keep per-line flags for later
-  let lineWorks = restLines.map(line=>{
+  let lineWorks = restLines.map((line, lineIdx)=>{
     let work = stripFillers(line);
     work = work.replace(ADDRESS_LABELS,' ').trim();
 
@@ -796,25 +798,22 @@ function parseMessage(raw){
       work = work.replace(PHONE_LABELS,' ').trim();
     }
 
-    // --- price: "X الف" (thousands) takes priority, then plain/comma numbers ---
-    let priceCandidates = [];
+    // --- price: collect candidates on this line (don't commit yet). "X الف" and any line that
+    // carries a price label (السعر/المبلغ…) are marked "labeled" so they beat a bare building or
+    // block number elsewhere. The single winner is picked after the loop. ---
     let thousandMatch = work.match(/(\d{1,3})\s*(الف|ألف)/);
+    let hasPriceLabel = !!thousandMatch || /الحساب الكلي|المبلغ الكلي|السعر الكلي|المبلغ|السعر/.test(work);
     if(thousandMatch){
-      priceCandidates.push({val: parseInt(thousandMatch[1],10)*1000, str: thousandMatch[0]});
+      priceCands.push({val: parseInt(thousandMatch[1],10)*1000, str: thousandMatch[0], idx: lineIdx, labeled: true});
     }
     let plainMatches = work.match(/\d{1,3}(?:[,.]\d{3})+|\d{4,7}/g);
     if(plainMatches){
       plainMatches.forEach(m=>{
         let num = parseInt(m.replace(/[,.]/g,''),10);
-        if(num >= 250) priceCandidates.push({val:num, str:m});
+        if(num >= 250) priceCands.push({val:num, str:m, idx: lineIdx, labeled: hasPriceLabel});
       });
     }
-    if(priceCandidates.length){
-      let best = priceCandidates.sort((a,b)=>b.val-a.val)[0];
-      result["price"] = best.val;
-      work = work.replace(best.str,' ').trim();
-      work = work.replace(PRICE_LABELS,' ').trim();
-    }
+    work = work.replace(PRICE_LABELS,' ').trim();
 
     // --- governorate: located first (without stripping yet) so its own area list gets
     // priority in the area search below. A governorate name directly preceded by حي/شارع/
@@ -889,6 +888,19 @@ function parseMessage(raw){
 
     return {work, provFound, areaFound, hadPhone: phoneDigits.length>0};
   });
+
+  // choose the single price across the whole message: a labeled candidate (الف / سعر / مبلغ)
+  // wins; otherwise the largest value. Only the winner is stripped from its line, so a building
+  // or block number on another line stays in the address instead of being eaten or mistaken for
+  // the price.
+  if(priceCands.length){
+    priceCands.sort((a,b)=> (b.labeled - a.labeled) || (b.val - a.val));
+    let best = priceCands[0];
+    result["price"] = String(best.val);
+    if(lineWorks[best.idx]){
+      lineWorks[best.idx].work = lineWorks[best.idx].work.replace(best.str,' ').replace(/\s{2,}/g,' ').trim();
+    }
+  }
 
   // pass 2: size measurements — a height+weight pair written as two ADJACENT numbers (same line
   // or consecutive lines) is itself a size: >150 is the height, <140 is the weight. A lone number
@@ -979,15 +991,20 @@ async function handleParse(){
   if(!raw){ showToast("الصق رسالة أولاً"); return; }
   editingId = null;
   currentRaw = raw;
+  const mySeq = ++parseSeq; // this parse's token; if it changes during an await we were superseded
 
   const useAI = aiConfig.enabled && aiConfig.key;
   const btn = document.getElementById('parseBtn');
   let prevBtn = '';
   if(useAI && btn){ prevBtn = btn.textContent; btn.disabled = true; btn.textContent = '✨ يحلّل بالذكاء…'; }
+  const restoreBtn = ()=>{ if(btn){ btn.disabled = false; if(prevBtn) btn.textContent = prevBtn; } };
 
   if(useAI){
     let ai = null;
     try{ ai = await parseWithAI(raw); }catch(e){ ai = null; }
+    // while we awaited the AI, the user may have started editing a row or run another parse —
+    // in that case this result is stale and must not clobber the current review/edit state
+    if(mySeq !== parseSeq){ restoreBtn(); return; }
     if(ai){
       // blank-fill from the regex parser so AI never drops a field the rules would have caught
       const rules = parseMessage(raw);
@@ -1006,7 +1023,7 @@ async function handleParse(){
     lastParseSource = 'rules';
   }
 
-  if(btn){ btn.disabled = false; if(prevBtn) btn.textContent = prevBtn; }
+  restoreBtn();
 
   // default the employee selector to the last one used on this device
   try{ const last = localStorage.getItem('boxy-last-emp'); if(last && EMPLOYEES.includes(last)) currentParsed.employee = last; }catch(e){}
@@ -1531,6 +1548,7 @@ async function commitOrder(order){
 function startEdit(id){
   const found = orders.find(o=>o._id===id);
   if(!found) return;
+  parseSeq++; // supersede any AI parse still in flight so it can't overwrite this edit
   editingId = id;
   currentParsed = Object.assign({}, found);
   renderReview(currentParsed);
