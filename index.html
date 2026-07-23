@@ -307,10 +307,10 @@
           <input value="S — ثابت دائماً (لا يتغيّر)" disabled title="مقاس الطرد مثبّت على S ولا يمكن تغييره">
         </div>
         <div class="field"><label>قابل للكسر؟</label>
-          <select id="defFragile"><option value="FALSE" selected>FALSE</option><option value="TRUE">TRUE</option></select>
+          <input value="FALSE — ثابت دائماً (لا يتغيّر)" disabled title="مثبّت على FALSE ولا يمكن تغييره">
         </div>
         <div class="field"><label>تحكم بالحرارة؟</label>
-          <select id="defTemp"><option value="FALSE" selected>FALSE</option><option value="TRUE">TRUE</option></select>
+          <input value="FALSE — ثابت دائماً (لا يتغيّر)" disabled title="مثبّت على FALSE ولا يمكن تغييره">
         </div>
         <div class="field"><label>الدفع عند الاستلام؟</label>
           <input value="TRUE — ثابت دائماً (لا يتغيّر)" disabled title="الدفع عند الاستلام مثبّت على TRUE ولا يمكن تغييره">
@@ -319,7 +319,7 @@
           <select id="defType"><option selected>DEFAULT</option><option>RETURN</option><option>EXCHANGE</option></select>
         </div>
         <div class="field"><label>فحص الهوية؟</label>
-          <select id="defIdCheck"><option value="FALSE" selected>FALSE</option><option value="TRUE">TRUE</option></select>
+          <input value="FALSE — ثابت دائماً (لا يتغيّر)" disabled title="مثبّت على FALSE ولا يمكن تغييره">
         </div>
       </div>
       <div id="aiSettings" style="margin-top:14px; border-top:1px dashed var(--line); padding-top:14px;">
@@ -660,11 +660,11 @@ function looksLikeAddressOrMeta(line){
 function getDefaults(){
   return {
     packageSize: "S", // locked: package size is always S, never from a setting or analysis
-    fragile: document.getElementById('defFragile')?.value || "FALSE",
-    temp: document.getElementById('defTemp')?.value || "FALSE",
+    fragile: "FALSE", // locked: is fragile is always FALSE
+    temp: "FALSE",    // locked: temperature control is always FALSE
     cod: "TRUE", // locked: payment on delivery is always TRUE, never from a setting or analysis
     type: document.getElementById('defType')?.value || "DEFAULT",
-    idCheck: document.getElementById('defIdCheck')?.value || "FALSE"
+    idCheck: "FALSE"  // locked: id_check is always FALSE
   };
 }
 
@@ -1466,14 +1466,14 @@ function collectReviewOrder(){
   // fill remaining hidden/constant header fields
   const d = getDefaults();
   order["merchant order id"] = "";
-  order["is fragile"] = order["is fragile"] || d.fragile;
-  order["temperature control"] = order["temperature control"] || d.temp;
+  order["is fragile"] = "FALSE"; // always locked to FALSE — never analysis, edit, or settings
+  order["temperature control"] = "FALSE"; // always locked to FALSE — never analysis, edit, or settings
   order["payment on delivery"] = "TRUE"; // always locked to TRUE — never analysis, edit, or settings
   order["shipment fee by customer"] = "False"; // always locked to False per request
   order["package size"] = "S"; // always locked to S — never from analysis, edit, or settings
   order["type"] = order["type"] || d.type;
   order["fee_customer_payable"] = "";
-  order["id_check"] = order["id_check"] || d.idCheck;
+  order["id_check"] = "FALSE"; // always locked to FALSE — never analysis, edit, or settings
   order["qlue_link_verification"] = "";
   return order;
 }
