@@ -799,10 +799,12 @@ function parseMessage(raw){
     }
 
     // --- price: collect candidates on this line (don't commit yet). "X الف" and any line that
-    // carries a price label (السعر/المبلغ…) are marked "labeled" so they beat a bare building or
-    // block number elsewhere. The single winner is picked after the loop. ---
+    // carries a price label (السعر/المبلغ/مع التوصيل…) are marked "labeled" so they beat a bare
+    // building or block number elsewhere. The single winner is picked after the loop. ---
     let thousandMatch = work.match(/(\d{1,3})\s*(الف|ألف)/);
-    let hasPriceLabel = !!thousandMatch || /الحساب الكلي|المبلغ الكلي|السعر الكلي|المبلغ|السعر/.test(work);
+    let hasPriceLabel = !!thousandMatch
+      || /الحساب الكلي|المبلغ الكلي|السعر الكلي|المبلغ|السعر/.test(work)
+      || /مع التوصيل|بدون توصيل|شامل التوصيل/.test(work); // "…مع التوصيل" marks a total-price line
     if(thousandMatch){
       priceCands.push({val: parseInt(thousandMatch[1],10)*1000, str: thousandMatch[0], idx: lineIdx, labeled: true});
     }
@@ -811,6 +813,15 @@ function parseMessage(raw){
       plainMatches.forEach(m=>{
         let num = parseInt(m.replace(/[,.]/g,''),10);
         if(num >= 250) priceCands.push({val:num, str:m, idx: lineIdx, labeled: hasPriceLabel});
+      });
+    }
+    // Iraqi prices are written in thousands: a bare 2–3 digit number on a price line means
+    // that many thousand ("الحساب الكلي 33" => 33000). Only on a price line, so a height/weight
+    // or block number elsewhere is never inflated.
+    if(hasPriceLabel && !thousandMatch){
+      (work.match(/(?<!\d)\d{2,3}(?!\d)/g) || []).forEach(m=>{
+        let num = parseInt(m,10);
+        if(num >= 10) priceCands.push({val:num*1000, str:m, idx: lineIdx, labeled: true});
       });
     }
     work = work.replace(PRICE_LABELS,' ').trim();
@@ -937,6 +948,21 @@ function parseMessage(raw){
       lineWorks[b.idx].work = scrubMeasLabels(lineWorks[b.idx].work.replace(b.str,' '));
       measLineIdx.add(a.idx); measLineIdx.add(b.idx); // these are product-model lines, not address
       i++;                                                          // consume both halves of the pair
+    }
+  }
+
+  // price fallback: if nothing above found a price, a lone 2–3 digit number left on its own line
+  // is a price written in thousands (orders often just end with "33" meaning 33,000). This runs
+  // AFTER the measurement pass, so a real height/weight number is already consumed and can never
+  // be mistaken for a price.
+  if(!result["price"]){
+    for(let idx=0; idx<lineWorks.length; idx++){
+      let mm = lineWorks[idx].work.trim().match(/^(\d{2,3})$/);
+      if(mm){
+        result["price"] = String(parseInt(mm[1],10)*1000);
+        lineWorks[idx].work = '';
+        break;
+      }
     }
   }
 
@@ -1295,7 +1321,7 @@ async function parseWithAI(raw){
     '- "delivery instruction" ملاحظات التوصيل ومقاسات المنتج فقط (مثل: طول/وزن/قياس، أو S/M/L/XL، أو توقيت التوصيل). لا تضع المقاسات في حقول أخرى.',
     '- "product name" اسم المنتج فقط بدون أرقام وبدون اسم الموظف. إن بدأت الرسالة باسم موظف (يوسف/حسن/حسين) فضعه في "employee" وأزله من المنتج.',
     '- "employee" واحد من: Yousif, Hasan, Hussein. إن لم يُذكر اتركه فارغاً.',
-    '- "price" رقم السعر فقط (قد يُذكر "مع/بدون التوصيل" — تجاهل الكلمات وأبقِ الرقم).',
+    '- "price" رقم السعر فقط (قد يُذكر "مع/بدون التوصيل" — تجاهل الكلمات وأبقِ الرقم). الأسعار العراقية بالآلاف: إن كان الرقم من خانتين أو ثلاث (مثل 33) فاضربه بألف (33000).',
     'لا تُرجِع مقاس الطرد (package size) إطلاقاً — النظام يثبّته على S.',
     'اترك أي حقل غير معروف كنص فارغ "". لا تخترع بيانات.'
   ].join('\n');
@@ -1335,7 +1361,12 @@ async function parseWithAI(raw){
   result["primary phone number"]=normalizePhoneField(ai["primary phone number"]);
   result["secondary phone number"]=normalizePhoneField(ai["secondary phone number"]);
   if(result["secondary phone number"] && result["secondary phone number"]===result["primary phone number"]) result["secondary phone number"]='';
-  if(ai.price!=null){ const p=normalizeDigits(String(ai.price)).replace(/[^\d]/g,''); if(p) result.price=p; }
+  if(ai.price!=null){
+    let p=normalizeDigits(String(ai.price)).replace(/[^\d]/g,'');
+    // Iraqi prices are in thousands: a 2–3 digit value means that many thousand (33 => 33000)
+    if(/^\d{2,3}$/.test(p) && parseInt(p,10)>=10) p=String(parseInt(p,10)*1000);
+    if(p) result.price=p;
+  }
   if(ai.employee && EMPLOYEES.includes(ai.employee)) result.employee=ai.employee;
   // canonicalize province/area against the official list, and let learned aliases fill a blank area
   normalizeLocation(result);
