@@ -518,6 +518,9 @@ const DELIVERY_NOTE_PATTERN = /التوصيل|التوقيت|الوقت|السا
 // an exchange/replacement order — Boxy "type" must be EXCHANGE not DEFAULT. Only unambiguous
 // stems (avoid بدل alone, which appears inside products like بدلة "suit").
 const EXCHANGE_PATTERN = /استبدال|إستبدال|الاستبدال|تبديل|مبادلة|مبدل|exchange|replace/i;
+// global variant used to remove the exchange marker from the product name (it is an order-type
+// flag, not product text — "تشيرت استبدال" is a تشيرت that happens to be an exchange)
+const EXCHANGE_STRIP = /استبدال|إستبدال|الاستبدال|تبديل|مبادلة|مبدل|exchange|replace/gi;
 const PHONE_LABELS = /الرقم|رقم الهاتف|رقم الموبايل|الموبايل|رقم|تلفون|هاتف/g;
 const PRICE_LABELS = /الحساب الكلي|المبلغ الكلي|السعر الكلي|المبلغ|السعر|مع التوصيل|شامل التوصيل|بدون توصيل|توصيل مجاني|(?:ال)?توصيل|مجاني/g;
 const ADDRESS_LABELS = /العنوان|عنوان|ساكن/g;
@@ -753,7 +756,7 @@ function parseMessage(raw){
   // the product name never carries numbers — any digits are measurements/sizes/quantities that
   // belong elsewhere, so strip them and drop any product segment left empty afterwards
   result["product name"] = productLines
-    .map(p=>p.replace(/[0-9]+/g,' ').replace(/\s{2,}/g,' ').trim())
+    .map(p=>p.replace(/[0-9]+/g,' ').replace(EXCHANGE_STRIP,' ').replace(/\s{2,}/g,' ').trim())
     .filter(Boolean).join(" + ");
   if(sizeTokens.length){
     // if every product shares the same size, just say it once; otherwise list them in the
@@ -1358,6 +1361,8 @@ async function parseWithAI(raw){
   };
   const copy=k=>{ if(ai[k]!=null && String(ai[k]).trim()!=='') result[k]=String(ai[k]).trim(); };
   ["province","area","address","delivery instruction","product name"].forEach(copy);
+  // the exchange marker is an order-type flag, never product text — strip it if the model kept it
+  if(result["product name"]) result["product name"]=result["product name"].replace(EXCHANGE_STRIP,' ').replace(/\s{2,}/g,' ').trim();
   result["primary phone number"]=normalizePhoneField(ai["primary phone number"]);
   result["secondary phone number"]=normalizePhoneField(ai["secondary phone number"]);
   if(result["secondary phone number"] && result["secondary phone number"]===result["primary phone number"]) result["secondary phone number"]='';
