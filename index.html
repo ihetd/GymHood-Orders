@@ -161,6 +161,8 @@
   tbody tr:nth-child(even) td{background:rgba(255,255,255,.018);}
   tbody tr:hover td{background:var(--card-2);}
   /* exported orders: subtle green tint so shipped rows are visually distinct */
+  tbody tr.bad td{background:var(--warn-bg);}
+  tbody tr.bad td.price-cell{color:var(--warn); font-weight:700;}
   tbody tr.exported td{background:rgba(46,204,113,.06);}
   tbody tr.exported:hover td{background:rgba(46,204,113,.11);}
   .icon-btn.exp-on{color:#7fd49a;}
@@ -1546,8 +1548,42 @@ function collectReviewOrder(){
   return order;
 }
 
+// --- order safety check ---------------------------------------------------
+// The delivery company collects whatever number is in the "price" column. An
+// empty or non-numeric price goes out as 0, i.e. a free order. So an order
+// with a problem here can be neither saved nor exported until it is fixed.
+// A price of 0 is allowed only for EXCHANGE / RETURN, and only when typed.
+function cleanPrice(v){
+  return normalizeDigits(String(v === undefined || v === null ? '' : v)).replace(/[,،٬\s]/g,'').replace(/د\.?ع\.?|IQD/gi,'');
+}
+function orderProblems(o){
+  const out = [];
+  const type = o["type"] || "DEFAULT";
+  const price = cleanPrice(o["price"]);
+  if(price === '') out.push("السعر فارغ");
+  else if(!/^\d+$/.test(price)) out.push("السعر ليس رقماً");
+  else if(type === "DEFAULT" && Number(price) < 1000) out.push("السعر أقل من 1,000");
+  const phone = normalizeDigits(String(o["primary phone number"]||'')).replace(/\D/g,'');
+  if(!/^(964|0)?7\d{9}$/.test(phone)) out.push("رقم الهاتف غير صحيح");
+  if(!String(o["province"]||'').trim()) out.push("المحافظة فارغة");
+  return out;
+}
+
 function addToTable(){
   const order = collectReviewOrder();
+  order["price"] = cleanPrice(order["price"]);
+  const problems = orderProblems(order);
+  if(problems.length){
+    document.querySelectorAll('#reviewFields input').forEach(inp=>{
+      const k = inp.dataset.key;
+      const bad = (k==="price" && problems.some(x=>x.startsWith("السعر")))
+        || (k==="primary phone number" && problems.includes("رقم الهاتف غير صحيح"))
+        || (k==="province" && problems.includes("المحافظة فارغة"));
+      if(k==="price"||k==="primary phone number"||k==="province") inp.classList.toggle('warn', bad);
+    });
+    showToast("لا يمكن الحفظ: " + problems.join("، "));
+    return;
+  }
   if(editingId === null && order["primary phone number"]){
     const dupIdx = orders.findIndex(o=>o["primary phone number"] && o["primary phone number"]===order["primary phone number"]);
     if(dupIdx !== -1){
@@ -1657,7 +1693,9 @@ function renderTable(){
 
   visible.forEach(({o,i})=>{
     const tr = document.createElement('tr');
-    if(o.exported) tr.className = 'exported';
+    const problems = orderProblems(o);
+    if(problems.length){ tr.className = 'bad'; tr.title = 'لن يُصدَّر: ' + problems.join('، '); }
+    else if(o.exported) tr.className = 'exported';
     const empColor = EMP_COLORS[o.employee] || 'var(--gold)';
     const expTag = o.exported ? `<span class="exp-tag" title="تم التصدير">مُصدّر</span>` : '';
     const expBtn = o.exported
@@ -1671,7 +1709,7 @@ function renderTable(){
       <td>${esc(o["area"])}</td>
       <td title="${esc(o["address"])}">${esc(o["address"])}</td>
       <td title="${esc(o["delivery instruction"])}">${esc(o["delivery instruction"])}</td>
-      <td>${fmtPrice(o["price"])}</td>
+      <td class="price-cell">${problems.some(x=>x.startsWith("السعر")) ? "⚠ " : ""}${fmtPrice(o["price"])}</td>
       <td><span class="chip" style="--c:${empColor}">${esc(o["employee"]||'')}</span></td>
       <td>
         ${expBtn}
@@ -1741,7 +1779,9 @@ function buildCSV(list){
   list = list || orders;
   let rows = [HEADERS.join(',')];
   list.forEach(o=>{
-    rows.push(HEADERS.map(h=>csvEscape(o[h])).join(','));
+    // last line of defence: a row with a problem never reaches the file
+    if(orderProblems(o).length) return;
+    rows.push(HEADERS.map(h=>csvEscape(h==="price" ? cleanPrice(o[h]) : o[h])).join(','));
   });
   return '\uFEFF' + rows.join('\r\n'); // BOM so Excel opens Arabic text as UTF-8
 }
@@ -1787,20 +1827,24 @@ function downloadFile(content, filename, mime){
 
 function exportCSV(){
   if(!orders.length){ showToast("لا توجد طلبات للتصدير"); return; }
+  const good = orders.filter(o=>!orderProblems(o).length), bad = orders.length - good.length;
+  if(!good.length){ showToast(`لم يُصدَّر شيء: ${bad} طلب فيه نقص (السعر أو الهاتف أو المحافظة)`); return; }
   const today = new Date().toISOString().slice(0,10);
-  downloadFile(buildCSV(orders), `boxy-orders-${today}.csv`, 'text/csv;charset=utf-8;');
-  markOrdersExported(orders.map(o=>o._id));
-  showToast(`تم تصدير ${orders.length} طلب ✓`);
+  downloadFile(buildCSV(good), `boxy-orders-${today}.csv`, 'text/csv;charset=utf-8;');
+  markOrdersExported(good.map(o=>o._id));
+  showToast(bad ? `تم تصدير ${good.length} طلب. ${bad} طلب لم يُصدَّر لأن فيه نقصاً، صحّحه ثم صدّر` : `تم تصدير ${good.length} طلب ✓`);
 }
 
 // export only orders not yet shipped, then mark them — prevents double-shipping to Boxy
 function exportNewCSV(){
   const fresh = orders.filter(o=>!o.exported);
   if(!fresh.length){ showToast("لا توجد طلبات جديدة — الكل مُصدّر ✓"); return; }
+  const good = fresh.filter(o=>!orderProblems(o).length), bad = fresh.length - good.length;
+  if(!good.length){ showToast(`لم يُصدَّر شيء: ${bad} طلب فيه نقص (السعر أو الهاتف أو المحافظة)`); return; }
   const today = new Date().toISOString().slice(0,10);
-  downloadFile(buildCSV(fresh), `boxy-orders-new-${today}.csv`, 'text/csv;charset=utf-8;');
-  markOrdersExported(fresh.map(o=>o._id));
-  showToast(`تم تصدير ${fresh.length} طلب جديد ✓`);
+  downloadFile(buildCSV(good), `boxy-orders-new-${today}.csv`, 'text/csv;charset=utf-8;');
+  markOrdersExported(good.map(o=>o._id));
+  showToast(bad ? `تم تصدير ${good.length} طلب جديد. ${bad} طلب لم يُصدَّر لأن فيه نقصاً، صحّحه ثم صدّر` : `تم تصدير ${good.length} طلب جديد ✓`);
 }
 
 function exportBackup(){
