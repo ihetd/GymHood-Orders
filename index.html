@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GymHood Orders</title>
+<title>Gymhood Order</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/favicon-64.png">
@@ -285,7 +285,7 @@
   <header class="brand">
     <div class="logo"><img src="assets/logo-header.png" alt="GymHood"></div>
     <div>
-      <h1>GymHood Orders <span class="conn" id="connBadge" style="display:none;"></span></h1>
+      <h1>Gymhood Order <span class="conn" id="connBadge" style="display:none;"></span></h1>
       <p class="sub">الصق رسالة التلغرام، تحقق من الحقول، ثم أضفها للجدول. صدّرها كملف جاهز للرفع على Prime.<br><span id="storageNote">⚠ الطلبات تُحفظ محلياً في هذا المتصفح — استخدم «نسخة احتياطية» لنقل القائمة إلى جهاز آخر.</span></p>
     </div>
   </header>
@@ -422,7 +422,7 @@
 <div class="login-gate" id="loginGate">
   <div class="login-card">
     <div class="logo logo-sm"><img src="assets/logo-header.png" alt="GymHood"></div>
-    <h3>GymHood Orders — تسجيل الدخول</h3>
+    <h3>Gymhood Order — تسجيل الدخول</h3>
     <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" autocomplete="username">
     <input type="password" id="loginPass" placeholder="كلمة المرور" autocomplete="current-password">
     <div class="login-err" id="loginErr"></div>
@@ -2121,7 +2121,7 @@ document.getElementById('loginPass').addEventListener('keydown', e=>{
     PROVINCES.map(p=>`<option value="${esc(p)}">`).join('');
   const totalAreas = Object.values(AREAS_BY_GOVERNORATE).reduce((s,l)=>s+l.length, 0);
   document.getElementById('versionLine').textContent =
-    `GymHood Orders — تغطية ${PROVINCES.length} محافظة و ${totalAreas}+ منطقة ومدينة في العراق`;
+    `Gymhood Order — تغطية ${PROVINCES.length} محافظة و ${totalAreas}+ منطقة ومدينة في العراق`;
 
   if(CLOUD){
     document.getElementById('loginGate').classList.add('show');
