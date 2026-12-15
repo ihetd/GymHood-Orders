@@ -1,1 +1,5 @@
-.claude/settings.local.json
+.claude/
+reports/
+research_notes/
+money-preview.png
+.DS_Store
