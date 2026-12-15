@@ -286,7 +286,7 @@
     <div class="logo"><img src="assets/logo-header.png" alt="GymHood"></div>
     <div>
       <h1>GymHood Orders <span class="conn" id="connBadge" style="display:none;"></span></h1>
-      <p class="sub">الصق رسالة التلغرام، تحقق من الحقول، ثم أضفها للجدول. صدّرها كملف جاهز للرفع على شركة التوصيل (Prime أو Boxy).<br><span id="storageNote">⚠ الطلبات تُحفظ محلياً في هذا المتصفح — استخدم «نسخة احتياطية» لنقل القائمة إلى جهاز آخر.</span></p>
+      <p class="sub">الصق رسالة التلغرام، تحقق من الحقول، ثم أضفها للجدول. صدّرها كملف جاهز للرفع على Prime.<br><span id="storageNote">⚠ الطلبات تُحفظ محلياً في هذا المتصفح — استخدم «نسخة احتياطية» لنقل القائمة إلى جهاز آخر.</span></p>
     </div>
   </header>
 
@@ -387,11 +387,6 @@
       <button class="btn-danger" onclick="clearAll()">مسح الكل</button>
       <button class="btn-ghost" onclick="exportBackup()">💾 نسخة احتياطية</button>
       <button class="btn-ghost" onclick="document.getElementById('importFile').click()">استيراد</button>
-      <label for="deliveryCompany" style="font-size:13px;color:var(--muted);">شركة التوصيل</label>
-      <select id="deliveryCompany" onchange="setDeliveryCompany(this.value)" style="width:auto;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-size:14px;">
-        <option value="prime">Prime</option>
-        <option value="boxy">Boxy</option>
-      </select>
       <button class="btn-ghost" onclick="exportCSV()">⬇ تصدير الكل</button>
       <button class="btn-primary" id="exportNewBtn" onclick="exportNewCSV()">⬇ تصدير الجديد فقط</button>
     </div>
@@ -1828,18 +1823,9 @@ function downloadFile(content, filename, mime){
   URL.revokeObjectURL(url);
 }
 
-// ── Delivery companies ───────────────────────────────────────────────────────
-// The orders are the same; only the file differs. Prime takes an .xlsx sheet
-// (PrimeUploadSample.xlsx), Boxy a .csv.
-let deliveryCompany = 'prime';
-try{ const saved = localStorage.getItem('gh-delivery-company'); if(saved === 'boxy' || saved === 'prime') deliveryCompany = saved; }catch(e){}
-function setDeliveryCompany(v){
-  deliveryCompany = v === 'boxy' ? 'boxy' : 'prime';
-  try{ localStorage.setItem('gh-delivery-company', deliveryCompany); }catch(e){}
-}
-document.addEventListener('DOMContentLoaded', ()=>{
-  const sel = document.getElementById('deliveryCompany'); if(sel) sel.value = deliveryCompany;
-});
+// ── Delivery company: Prime ──────────────────────────────────────────────────
+// Orders are exported as Prime's .xlsx sheet (PrimeUploadSample.xlsx). Boxy was
+// dropped on 2026-12-15 at the owner's request.
 
 // Header texts exactly as in Prime's own sample, line breaks included.
 const PRIME_HEADERS = ["ملاحظات","عدد القطع\r\nأجباري","يحتوي على ارجاع بضاعة؟","هاتف المستلم\r\nأجباري 11 خانة","تفاصيل العنوان\r\nأجباري","شفرة المحافظة\r\nأجباري","أسم المستلم","المبلغ عراقي\r\nكامل بالالاف .\r\nفي حال عدم توفره سيعتبر 0 (وفي هذه الحالة يجب ادخال السعر الغير معلن)","رقم الوصل \r\nفي حال عدم وجود رقم وصل سيتم توليده من النظام","كود الشحنة","هاتف المستلم 2\r\n","نوع البضاعة","وصف البضاعة المسترجعة اوالمستبدلة","السعر الغير معلن (يجب ادخاله في حال كان مبلغ الشحنة صفراً)"];
@@ -1963,15 +1949,11 @@ function buildXlsx(rows){
   return out;
 }
 
-// Problems for the chosen company, and the file for a list of good orders.
-function deliveryProblems(o){ return deliveryCompany === 'prime' ? primeProblems(o) : orderProblems(o); }
+// What stops an order from being exported, and the file for a list of good orders.
+function deliveryProblems(o){ return primeProblems(o); }
 function downloadDeliveryFile(good, label){
   const today = new Date().toISOString().slice(0,10);
-  if(deliveryCompany === 'prime'){
-    downloadFile(buildXlsx(buildPrimeSheet(good)), `prime-orders-${label}${today}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  } else {
-    downloadFile(buildCSV(good), `boxy-orders-${label}${today}.csv`, 'text/csv;charset=utf-8;');
-  }
+  downloadFile(buildXlsx(buildPrimeSheet(good)), `prime-orders-${label}${today}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
 const EXPORT_BAD_NOTE = "السعر أو الهاتف أو المحافظة، أو مبلغ صفر عند Prime";
 
