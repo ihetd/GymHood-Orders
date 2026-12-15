@@ -286,7 +286,7 @@
     <div class="logo"><img src="assets/logo-header.png" alt="GymHood"></div>
     <div>
       <h1>GymHood Orders <span class="conn" id="connBadge" style="display:none;"></span></h1>
-      <p class="sub">الصق رسالة التلغرام، تحقق من الحقول، ثم أضفها للجدول. صدّرها كملف CSV جاهز للرفع على Boxy.<br><span id="storageNote">⚠ الطلبات تُحفظ محلياً في هذا المتصفح — استخدم «نسخة احتياطية» لنقل القائمة إلى جهاز آخر.</span></p>
+      <p class="sub">الصق رسالة التلغرام، تحقق من الحقول، ثم أضفها للجدول. صدّرها كملف جاهز للرفع على شركة التوصيل (Prime أو Boxy).<br><span id="storageNote">⚠ الطلبات تُحفظ محلياً في هذا المتصفح — استخدم «نسخة احتياطية» لنقل القائمة إلى جهاز آخر.</span></p>
     </div>
   </header>
 
@@ -387,6 +387,11 @@
       <button class="btn-danger" onclick="clearAll()">مسح الكل</button>
       <button class="btn-ghost" onclick="exportBackup()">💾 نسخة احتياطية</button>
       <button class="btn-ghost" onclick="document.getElementById('importFile').click()">استيراد</button>
+      <label for="deliveryCompany" style="font-size:13px;color:var(--muted);">شركة التوصيل</label>
+      <select id="deliveryCompany" onchange="setDeliveryCompany(this.value)" style="width:auto;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-size:14px;">
+        <option value="prime">Prime</option>
+        <option value="boxy">Boxy</option>
+      </select>
       <button class="btn-ghost" onclick="exportCSV()">⬇ تصدير الكل</button>
       <button class="btn-primary" id="exportNewBtn" onclick="exportNewCSV()">⬇ تصدير الجديد فقط</button>
     </div>
@@ -1560,7 +1565,7 @@ function orderProblems(o){
   const price = cleanPrice(o["price"]);
   if(price === '') out.push("السعر فارغ");
   else if(!/^\d+$/.test(price)) out.push("السعر ليس رقماً");
-  else if(type === "DEFAULT" && Number(price) < 1000) out.push("السعر أقل من 1,000");
+  else if(Number(price) < 1000 && (type === "DEFAULT" || Number(price) !== 0)) out.push("السعر أقل من 1,000");
   const phone = normalizeDigits(String(o["primary phone number"]||'')).replace(/\D/g,'');
   if(!/^(964|0)?7\d{9}$/.test(phone)) out.push("رقم الهاتف غير صحيح");
   if(!String(o["province"]||'').trim()) out.push("المحافظة فارغة");
@@ -1823,12 +1828,158 @@ function downloadFile(content, filename, mime){
   URL.revokeObjectURL(url);
 }
 
+// ── Delivery companies ───────────────────────────────────────────────────────
+// The orders are the same; only the file differs. Prime takes an .xlsx sheet
+// (PrimeUploadSample.xlsx), Boxy a .csv.
+let deliveryCompany = 'prime';
+try{ const saved = localStorage.getItem('gh-delivery-company'); if(saved === 'boxy' || saved === 'prime') deliveryCompany = saved; }catch(e){}
+function setDeliveryCompany(v){
+  deliveryCompany = v === 'boxy' ? 'boxy' : 'prime';
+  try{ localStorage.setItem('gh-delivery-company', deliveryCompany); }catch(e){}
+}
+document.addEventListener('DOMContentLoaded', ()=>{
+  const sel = document.getElementById('deliveryCompany'); if(sel) sel.value = deliveryCompany;
+});
+
+// Header texts exactly as in Prime's own sample, line breaks included.
+const PRIME_HEADERS = ["ملاحظات","عدد القطع\r\nأجباري","يحتوي على ارجاع بضاعة؟","هاتف المستلم\r\nأجباري 11 خانة","تفاصيل العنوان\r\nأجباري","شفرة المحافظة\r\nأجباري","أسم المستلم","المبلغ عراقي\r\nكامل بالالاف .\r\nفي حال عدم توفره سيعتبر 0 (وفي هذه الحالة يجب ادخال السعر الغير معلن)","رقم الوصل \r\nفي حال عدم وجود رقم وصل سيتم توليده من النظام","كود الشحنة","هاتف المستلم 2\r\n","نوع البضاعة","وصف البضاعة المسترجعة اوالمستبدلة","السعر الغير معلن (يجب ادخاله في حال كان مبلغ الشحنة صفراً)"];
+// Prime's province key (columns P and Q of its sheet).
+const PRIME_KEY = [["بغداد","BGD"],["الناصرية ذي قار","NAS"],["ديالى","DYL"],["الكوت واسط","KOT"],["كربلاء","KRB"],["دهوك","DOH"],["بابل الحلة","BBL"],["النجف","NJF"],["البصرة","BAS"],["اربيل","ARB"],["كركوك","KRK"],["السليمانيه","SMH"],["صلاح الدين","SAH"],["الانبار","ANB"],["السماوة المثنى","SAM"],["موصل","MOS"],["الديوانية","DWN"],["العمارة ميسان","AMA"]];
+
+// 9647XXXXXXXXX or 07XXXXXXXXX -> 07XXXXXXXXX (Prime wants 11 digits)
+function localPhone(v){
+  const d = normalizeDigits(String(v||'')).replace(/\D/g,'').replace(/^964/,'0').replace(/^7/,'07');
+  return /^07\d{9}$/.test(d) ? d : '';
+}
+
+// What stops an order from going into Prime's file, beyond the common rules.
+function primeProblems(o){
+  const out = orderProblems(o);
+  const province = String(o["province"]||'').trim();
+  if(province && !PRIME_KEY.some(k=>k[0]===province)) out.push("المحافظة غير موجودة عند Prime");
+  // Prime reads amount 0 as "free" and then demands the value of the goods,
+  // which this tool does not know. Such an order is not sent by mistake.
+  if(!out.length && Number(cleanPrice(o["price"])) === 0) out.push("المبلغ صفر: Prime يطلب قيمة البضاعة");
+  return out;
+}
+
+function primeRow(o){
+  const back = o["type"] === "EXCHANGE" || o["type"] === "RETURN";
+  const name = String(o["client name"]||'').trim();
+  const address = [o["area"], o["address"]].map(x=>String(x||'').trim()).filter((x,i,a)=>x && a.indexOf(x)===i).join(' - ');
+  return [
+    [o["product name"], o["delivery instruction"]].map(x=>String(x||'').trim()).filter(Boolean).join(' - '), // A notes
+    1,                                              // B pieces
+    back ? "Y" : "N",                               // C goods come back?
+    localPhone(o["primary phone number"]),          // D phone, as text
+    address || String(o["province"]||'').trim(),    // E address
+    String(o["province"]||'').trim(),               // F province
+    name === "A" ? "" : name,                       // G name
+    Number(cleanPrice(o["price"])),                 // H amount, full dinars
+    "",                                             // I receipt number (Prime creates it)
+    "",                                             // J shipment code
+    localPhone(o["secondary phone number"]),        // K second phone
+    "ملابس",                                        // L kind of goods
+    back ? String(o["product name"]||'').trim() : "", // M what comes back
+    0                                               // N undeclared value
+  ];
+}
+
+// The Prime sheet as rows of cells; null = empty cell.
+function buildPrimeSheet(list){
+  const sheet = [PRIME_HEADERS.concat([null, null, "مفاتح المحافظات"])];
+  list.forEach(o=>{ if(!primeProblems(o).length) sheet.push(primeRow(o)); });
+  PRIME_KEY.forEach((k,i)=>{
+    const row = sheet[i+1] || (sheet[i+1] = []);
+    while(row.length < 15) row.push(null);
+    row[15] = k[0]; row[16] = k[1];
+  });
+  return sheet;
+}
+
+// ── A very small .xlsx writer (one sheet, text and whole numbers) ────────────
+// An .xlsx is a zip of XML parts; they are stored without compression.
+function xlsxEscape(v){
+  return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'');
+}
+function xlsxColumn(i){
+  let name = '';
+  for(let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+  return name;
+}
+function xlsxCrc32(data){
+  if(!xlsxCrc32.table){
+    const t = new Uint32Array(256);
+    for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    xlsxCrc32.table = t;
+  }
+  let c = 0xffffffff;
+  for(let i = 0; i < data.length; i++) c = xlsxCrc32.table[(c ^ data[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function buildXlsx(rows){
+  const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const body = rows.map((row, r)=>'<row r="'+(r+1)+'">' + row.map((v, c)=>{
+    if(v === null || v === undefined || v === '') return '';
+    const ref = xlsxColumn(c) + (r + 1);
+    // only real whole numbers are number cells; a phone stays text so its leading 0 survives
+    if(typeof v === 'number' && isFinite(v)) return '<c r="'+ref+'"><v>'+v+'</v></c>';
+    return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+xlsxEscape(v)+'</t></is></c>';
+  }).join('') + '</row>').join('');
+  const parts = [
+    ['[Content_Types].xml', HEAD+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', HEAD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', HEAD+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', HEAD+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', HEAD+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>'],
+    ['xl/worksheets/sheet1.xml', HEAD+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+body+'</sheetData></worksheet>']
+  ];
+  const enc = new TextEncoder(), chunks = [], central = [];
+  let offset = 0;
+  const DOS_DATE = ((2026 - 1980) << 9) | (1 << 5) | 1;
+  parts.forEach(part=>{
+    const name = enc.encode(part[0]), data = enc.encode(part[1]), crc = xlsxCrc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true);
+    local.setUint16(12, DOS_DATE, true); local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true); local.setUint32(22, data.length, true); local.setUint16(26, name.length, true);
+    chunks.push(new Uint8Array(local.buffer), name, data);
+    const entry = new DataView(new ArrayBuffer(46));
+    entry.setUint32(0, 0x02014b50, true); entry.setUint16(4, 20, true); entry.setUint16(6, 20, true); entry.setUint16(8, 0x0800, true);
+    entry.setUint16(14, DOS_DATE, true); entry.setUint32(16, crc, true);
+    entry.setUint32(20, data.length, true); entry.setUint32(24, data.length, true); entry.setUint16(28, name.length, true);
+    entry.setUint32(42, offset, true);
+    central.push(new Uint8Array(entry.buffer), name);
+    offset += 30 + name.length + data.length;
+  });
+  const centralSize = central.reduce((n, c)=>n + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, parts.length, true); end.setUint16(10, parts.length, true);
+  end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+  const out = new Uint8Array(offset + centralSize + 22);
+  let at = 0;
+  chunks.concat(central, [new Uint8Array(end.buffer)]).forEach(c=>{ out.set(c, at); at += c.length; });
+  return out;
+}
+
+// Problems for the chosen company, and the file for a list of good orders.
+function deliveryProblems(o){ return deliveryCompany === 'prime' ? primeProblems(o) : orderProblems(o); }
+function downloadDeliveryFile(good, label){
+  const today = new Date().toISOString().slice(0,10);
+  if(deliveryCompany === 'prime'){
+    downloadFile(buildXlsx(buildPrimeSheet(good)), `prime-orders-${label}${today}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  } else {
+    downloadFile(buildCSV(good), `boxy-orders-${label}${today}.csv`, 'text/csv;charset=utf-8;');
+  }
+}
+const EXPORT_BAD_NOTE = "السعر أو الهاتف أو المحافظة، أو مبلغ صفر عند Prime";
+
 function exportCSV(){
   if(!orders.length){ showToast("لا توجد طلبات للتصدير"); return; }
-  const good = orders.filter(o=>!orderProblems(o).length), bad = orders.length - good.length;
-  if(!good.length){ showToast(`لم يُصدَّر شيء: ${bad} طلب فيه نقص (السعر أو الهاتف أو المحافظة)`); return; }
-  const today = new Date().toISOString().slice(0,10);
-  downloadFile(buildCSV(good), `boxy-orders-${today}.csv`, 'text/csv;charset=utf-8;');
+  const good = orders.filter(o=>!deliveryProblems(o).length), bad = orders.length - good.length;
+  if(!good.length){ showToast(`لم يُصدَّر شيء: ${bad} طلب فيه نقص (${EXPORT_BAD_NOTE})`); return; }
+  downloadDeliveryFile(good, '');
   markOrdersExported(good.map(o=>o._id));
   showToast(bad ? `تم تصدير ${good.length} طلب. ${bad} طلب لم يُصدَّر لأن فيه نقصاً، صحّحه ثم صدّر` : `تم تصدير ${good.length} طلب ✓`);
 }
@@ -1837,10 +1988,9 @@ function exportCSV(){
 function exportNewCSV(){
   const fresh = orders.filter(o=>!o.exported);
   if(!fresh.length){ showToast("لا توجد طلبات جديدة — الكل مُصدّر ✓"); return; }
-  const good = fresh.filter(o=>!orderProblems(o).length), bad = fresh.length - good.length;
-  if(!good.length){ showToast(`لم يُصدَّر شيء: ${bad} طلب فيه نقص (السعر أو الهاتف أو المحافظة)`); return; }
-  const today = new Date().toISOString().slice(0,10);
-  downloadFile(buildCSV(good), `boxy-orders-new-${today}.csv`, 'text/csv;charset=utf-8;');
+  const good = fresh.filter(o=>!deliveryProblems(o).length), bad = fresh.length - good.length;
+  if(!good.length){ showToast(`لم يُصدَّر شيء: ${bad} طلب فيه نقص (${EXPORT_BAD_NOTE})`); return; }
+  downloadDeliveryFile(good, 'new-');
   markOrdersExported(good.map(o=>o._id));
   showToast(bad ? `تم تصدير ${good.length} طلب جديد. ${bad} طلب لم يُصدَّر لأن فيه نقصاً، صحّحه ثم صدّر` : `تم تصدير ${good.length} طلب جديد ✓`);
 }
